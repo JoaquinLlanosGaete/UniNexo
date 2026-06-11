@@ -16,4 +16,4 @@ build/
 *~
 .env.production
 .env.production.local
-*.md
+.env.example

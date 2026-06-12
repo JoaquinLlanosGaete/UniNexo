@@ -1,0 +1,18 @@
+export const CAREER_OPTIONS = [
+  'Ingeniería Civil',
+  'Ingeniería Civil Informática',
+  'Ingeniería Comercial',
+  'Administración',
+  'Contador Auditor',
+  'Derecho',
+  'Psicología',
+  'Arquitectura',
+  'Pedagogía en Matemática',
+  'Pedagogía en Lenguaje',
+  'Biología',
+  'Química',
+  'Física',
+  'Matemática',
+  'Estadística',
+  'Medicina',
+];

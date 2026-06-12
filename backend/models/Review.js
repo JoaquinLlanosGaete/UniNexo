@@ -3,28 +3,28 @@ const sequelize = require('../config/database');
 
 const Review = sequelize.define('Review', {
   id: {
-    type: DataTypes.UUID,
-    defaultValue: DataTypes.UUIDV4,
+    type: DataTypes.INTEGER,
     primaryKey: true,
+    autoIncrement: true,
   },
   reviewerId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'usuarios',
       key: 'id',
     },
   },
   receiverId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'usuarios',
       key: 'id',
     },
   },
   orderId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: true,
     references: {
       model: 'Orders',
@@ -32,7 +32,7 @@ const Review = sequelize.define('Review', {
     },
   },
   productId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: true,
     references: {
       model: 'Products',
@@ -40,7 +40,7 @@ const Review = sequelize.define('Review', {
     },
   },
   serviceId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: true,
     references: {
       model: 'Services',

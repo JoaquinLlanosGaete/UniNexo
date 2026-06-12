@@ -3,15 +3,15 @@ const sequelize = require('../config/database');
 
 const Service = sequelize.define('Service', {
   id: {
-    type: DataTypes.UUID,
-    defaultValue: DataTypes.UUIDV4,
+    type: DataTypes.INTEGER,
     primaryKey: true,
+    autoIncrement: true,
   },
   tutorId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'usuarios',
       key: 'id',
     },
   },

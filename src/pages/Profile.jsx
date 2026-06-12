@@ -1,219 +1,494 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import countries from 'i18n-iso-countries';
+import esLocale from 'i18n-iso-countries/langs/es.json';
+import { authApi, usersApi } from '../services/api';
+import AppHeader from '../components/AppHeader';
+import { CAREER_OPTIONS } from '../constants/careers';
+
+countries.registerLocale(esLocale);
+const COUNTRY_OPTIONS = Object.values(countries.getNames('es'));
 
 export default function Profile() {
-  const actividades = [
-    {
-      fecha: "15 de mayo de 2025",
-      items: [
-        { tipo: "Publicada", titulo: 'Tutorias para Calculo I', categoria: "Freelance", en: "Servicios" },
-        { tipo: "Publicada", titulo: 'Diseños de pagina web', categoria: "Freelance", en: "Servicios" }
-      ]
-    },
-    {
-      fecha: "10 de mayo de 2025",
-      items: [
-        { tipo: "Vendida", titulo: 'Calculadora Cientifica', categoria: "Marketplace", en: "Marketplace" }
-      ]
-    },
-    {
-      fecha: "8 de mayo de 2025",
-      items: [
-        { tipo: "Publicada", titulo: 'Calculadora Cientifica', categoria: "Marketplace", en: "Marketplace" },
-        { tipo: "Publicada", titulo: 'Diseños de pagina web', categoria: "Freelance", en: "Servicios" }
-      ]
+  const { id: profileId } = useParams();
+  const [user, setUser] = useState(null);
+  const [publicationsCount, setPublicationsCount] = useState(0);
+  const [reviewsCount, setReviewsCount] = useState(0);
+  const [lastPublication, setLastPublication] = useState(null);
+  const [lastReview, setLastReview] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [form, setForm] = useState({
+    nombre: '',
+    carrera: '',
+    pais: '',
+    bio: '',
+    foto_perfil: '',
+    foto_portada: '',
+    fecha_nacimiento: '',
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+  const isOwnProfile = !profileId;
+
+  useEffect(() => {
+    let mounted = true;
+    const forceLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location = '/login';
+    };
+    const loadProfile = isOwnProfile
+      ? authApi.getProfile(localStorage.getItem('token')).then((res) => ({ userData: res, source: 'own' }))
+      : usersApi.getById(profileId).then((res) => ({ userData: res.user || res, source: 'public' }));
+
+    if (isOwnProfile && !localStorage.getItem('token')) {
+      navigate('/login');
+      return;
     }
-  ];
+
+    loadProfile
+      .then(({ userData, source }) => {
+        if (!mounted) return null;
+        const normalizedUser = userData?.user || userData;
+        setUser(normalizedUser);
+        setForm({
+          nombre: normalizedUser?.nombre || '',
+          carrera: normalizedUser?.carrera || '',
+          pais: normalizedUser?.pais || '',
+          bio: normalizedUser?.bio || '',
+          foto_perfil: normalizedUser?.foto_perfil || '',
+          foto_portada: normalizedUser?.foto_portada || '',
+          fecha_nacimiento: normalizedUser?.fecha_nacimiento || '',
+        });
+
+        const userId = normalizedUser?.id;
+        if (!userId) return null;
+
+        if (source === 'own') {
+          return Promise.all([
+            usersApi.getPublications(userId),
+            usersApi.getReviews(userId),
+            usersApi.getActivity(userId),
+          ]);
+        }
+
+        return Promise.all([
+          usersApi.getPublications(userId),
+          usersApi.getReviews(userId),
+          usersApi.getActivity(userId),
+        ]);
+      })
+      .then((results) => {
+        if (!mounted || !results) return;
+        const [pubRes, reviewsRes, activityRes] = results;
+        setPublicationsCount(pubRes?.publications?.length || 0);
+        setReviewsCount(reviewsRes?.reviews?.length || 0);
+        setLastPublication(activityRes?.lastPublication || null);
+        setLastReview(activityRes?.lastReview || null);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        if (err?.status === 403 && err.message === 'User account is not active') {
+          forceLogout();
+          return;
+        }
+        setError(err.message || 'Error al cargar perfil');
+      })
+      .finally(() => {
+        if (!mounted) return;
+        setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [navigate, isOwnProfile, profileId]);
+
+  const formatDate = (value) => {
+    if (!value) return 'No registrado';
+    const date = new Date(value);
+    return date.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  const handleSave = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const res = await authApi.updateProfile(form, token);
+      setUser(res.user);
+      setForm({
+        nombre: res.user?.nombre || '',
+        carrera: res.user?.carrera || '',
+        pais: res.user?.pais || '',
+        bio: res.user?.bio || '',
+        foto_perfil: res.user?.foto_perfil || '',
+        foto_portada: res.user?.foto_portada || '',
+        fecha_nacimiento: res.user?.fecha_nacimiento || '',
+      });
+      localStorage.setItem('user', JSON.stringify(res.user));
+      setEditOpen(false);
+    } catch (err) {
+      setError(err.message || 'No fue posible guardar el perfil');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center text-gray-700">Cargando perfil...</div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center text-red-600">{error}</div>
+    );
+  }
+
+  const profileImage = form.foto_perfil || user?.foto_perfil;
+  const coverImage = form.foto_portada || user?.foto_portada;
+  const lastPublicationItem = lastPublication?.servicio || lastPublication?.producto || null;
+  const lastPublicationPath = lastPublication?.tipo === 'freelance'
+    ? `/services/${lastPublication?.id}`
+    : lastPublication ? `/products/${lastPublication?.id}` : null;
+  const lastReviewPublication = lastReview?.publicacion?.servicio || lastReview?.publicacion?.producto || null;
+  const lastReviewPublicationPath = lastReview?.publicacion?.tipo === 'freelance'
+    ? `/services/${lastReview?.publicacion?.id}`
+    : lastReview?.publicacion ? `/products/${lastReview?.publicacion?.id}` : null;
+  const reviewAuthorInitials = lastReview?.evaluador?.nombre?.slice(0, 2).toUpperCase() || 'NA';
+  const reviewAuthorImage = lastReview?.evaluador?.foto_perfil;
 
   return (
     <div className="min-h-screen bg-white font-sans text-gray-800">
-      
-      {/* NAVBAR */}
-      {/* CORRECCIÓN: Se eliminó border-b, border-gray-100 y shadow-sm para quitar la línea blanca */}
-      <nav className="flex items-center h-24 w-full bg-white">
-        <div className="w-[25%] h-full flex items-center justify-center bg-white border-r border-gray-50">
-          <h1 className="text-3xl font-bold text-[#355872] tracking-tighter">
-            UNI<span className="text-[#7AAACE]">NEXO</span>
-          </h1>
-        </div>
+      <AppHeader showSearch={true} current="profile" />
 
-        <div className="w-[75%] bg-[#355872] h-full flex items-center justify-between px-12">
-          
-          <div className="flex bg-white rounded-xl overflow-hidden w-[45%] h-11 shadow-inner">
-            <input
-              type="text"
-              placeholder="Buscar servicios, materias, habilidades..."
-              className="px-5 py-2 w-full text-sm text-black outline-none italic placeholder-gray-400"
-            />
-            <button className="bg-[#7AAACE] px-5 text-white hover:bg-[#6ba9d4] transition-colors flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex items-center text-white text-sm font-medium">
-            
-            <div className="flex gap-8 mr-12">
-              <Link to="/servicios" className="hover:opacity-80 transition-opacity">Servicios</Link>
-              <Link to="/marketplace" className="hover:opacity-80 transition-opacity">Marketplace</Link>
-            </div>
-            
-            <div className="flex items-center gap-8">
-              <div className="relative cursor-pointer">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12 3 7.582 7.03 4 12 4s9 3.582 9 8z" />
-                </svg>
-                <span className="absolute -top-1 -right-1 bg-[#7AAACE] text-[10px] font-bold text-[#355872] w-4 h-4 rounded-full flex items-center justify-center">1</span>
-              </div>
-
-              <div className="relative cursor-pointer">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                <span className="absolute -top-1 -right-1 bg-[#4b779a] text-[10px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center">3</span>
-              </div>
-
-              <div className="flex items-center gap-2.5 pl-4 border-l border-white/20">
-                <div className="w-8 h-8 bg-white text-[#355872] rounded-full flex items-center justify-center font-bold text-xs shadow-sm">NA</div>
-                <span className="text-sm font-semibold">Usuario</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </nav>
-
-      {/* BANNER AZUL CON DISEÑO DE PUNTITOS */}
-      <div className="h-56 w-full bg-[#4d779a] relative overflow-hidden shadow-inner">
+      <div
+        className="h-56 w-full relative overflow-hidden shadow-inner bg-[#4d779a]"
+        style={coverImage ? { backgroundImage: `url(${coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
+      >
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-transparent"></div>
       </div>
 
-      {/* CONTENEDOR PRINCIPAL */}
       <main className="max-w-7xl mx-auto px-8 flex justify-between bg-white relative">
-        
-        {/* COLUMNA IZQUIERDA: PERFIL */}
-        <div className="w-[28%] pr-8 border-r border-gray-200 pb-20 flex flex-col items-start">
-          
-          <div className="w-40 h-40 bg-[#355872] text-white rounded-full flex items-center justify-center text-5xl font-bold border-[6px] border-white shadow-xl mb-6 self-center relative -mt-20 z-10">
-            NA
+        <div className="w-[28%] pr-8 border-r border-gray-200 pb-20 flex flex-col items-center text-center">
+          <div className="w-40 h-40 bg-[#355872] text-white rounded-full flex items-center justify-center text-5xl font-bold border-[6px] border-white shadow-xl mb-6 self-center relative -mt-20 z-10 overflow-hidden">
+            {profileImage ? (
+              <img src={profileImage} alt="Foto de perfil" className="w-full h-full object-cover" />
+            ) : (
+              user?.nombre?.slice(0, 2).toUpperCase() || 'NA'
+            )}
           </div>
 
-          <h2 className="text-3xl font-bold text-[#355872] mb-2 self-center">Nombre Apellido</h2>
-          
-          <div className="flex items-center justify-center gap-2 text-gray-500 text-sm mb-6 self-center">
+          <h2 className="text-3xl font-bold text-[#355872] mb-2">{user?.nombre || 'Nombre Apellido'}</h2>
+
+          <div className="flex items-center justify-center gap-2 text-gray-500 text-sm mb-6">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L22 8m-2 11H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v10a2 2 0 01-2 2z" />
             </svg>
-            <span>mail@uninexo.edu</span>
+            <span>{user?.email || 'mail@uninexo.edu'}</span>
+          </div>
+          <div className="flex items-center justify-center gap-2 text-gray-500 text-sm mb-6">
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${user?.emailVerified ? 'bg-[#d1fae5] text-[#166534]' : 'bg-[#fee2e2] text-[#991b1b]'}`}>
+              {user?.emailVerified ? 'Email verificado' : 'Email no verificado'}
+            </span>
           </div>
 
-          <p className="text-gray-500 text-sm leading-relaxed mb-6 text-center">
-            Estudiante apasionado por la tecnología y la ciencia. Me gusta aprender, colaborar y crear soluciones que generen impacto.
+          <p className="text-gray-500 text-sm leading-relaxed mb-6 text-center max-w-[260px]">
+            {user?.carrera ? `Estudiante de ${user.carrera}` : 'Bienvenido a tu perfil en Uninexo.'}
           </p>
 
-          <button className="w-full bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors mb-8 shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-            </svg>
-            Editar perfil
-          </button>
+          <div className="space-y-4 mb-8 w-full flex justify-center">
+            {isOwnProfile ? (
+              <button
+                onClick={() => setEditOpen(true)}
+                className="w-full bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                Editar perfil
+              </button>
+            ) : null}
+          </div>
 
-          <div className="w-full space-y-6 pt-6 border-t border-gray-200">
-            <div className="flex items-center gap-4">
-              <div className="w-6 h-6 flex items-center justify-center text-[#355872]">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L1 8L12 14L23 8M12 16.2L16 14.1V18.1L12 20.2L8 18.1V14.1L12 16.2Z" /></svg>
-              </div>
-              <div>
-                <p className="font-bold text-[#355872] text-sm mb-0.5">Carrera</p>
-                <p className="text-gray-500 text-sm">Ingeniería en Sistemas</p>
-              </div>
+          <div className="w-full space-y-4 pt-6 border-t border-gray-200 text-left">
+            <div className="rounded-2xl border border-gray-200 p-4 bg-white shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ab6d6] mb-2">Bio</p>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {user?.bio || 'Sin bio registrada.'}
+              </p>
             </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-6 h-6 flex items-center justify-center text-[#355872]">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A11.952 11.952 0 0112 15a11.952 11.952 0 01-8.716-2.747M3.055 11a8.959 8.959 0 01.284-2.253" /></svg>
+            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-[#f6fbff] to-white">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ab6d6]">Datos del perfil</p>
               </div>
-              <div>
-                <p className="font-bold text-[#355872] text-sm mb-0.5">País</p>
-                <p className="text-gray-500 text-sm">Chile</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-6 h-6 flex items-center justify-center text-[#355872]">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
-              </div>
-              <div>
-                <p className="font-bold text-[#355872] text-sm mb-0.5">Fecha de nacimiento</p>
-                <p className="text-gray-500 text-sm">15 de mayo de 2002</p>
+              <div className="p-4 space-y-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#eaf3f8] text-[#355872] flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 21c4.97 0 9-4.03 9-9s-4.03-9-9-9-9 4.03-9 9 4.03 9 9 9Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h18M12 3c2.5 2.5 4 5.7 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.7-4-9s1.5-6.5 4-9Z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#355872] mb-0.5">País</p>
+                    <p className="text-gray-600">{user?.pais || 'No definido'}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#eaf3f8] text-[#355872] flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 2.5v3M16 2.5v3M4.5 9.5h15" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5.5 5.5h13A2 2 0 0120.5 7.5v11a2 2 0 01-2 2h-13a2 2 0 01-2-2v-11a2 2 0 012-2Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 13h8M8 17h5" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#355872] mb-0.5">Fecha de nacimiento</p>
+                    <p className="text-gray-600">{formatDate(user?.fecha_nacimiento)}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#eaf3f8] text-[#355872] flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 20V9l6-4 6 4v11" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 20v-6h6v6" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#355872] mb-0.5">Institución</p>
+                    <p className="text-gray-600">{user?.institucion?.nombre || 'Sin institución'}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#eaf3f8] text-[#355872] flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5V6.5A1.5 1.5 0 015.5 5h13A1.5 1.5 0 0120 6.5v13A1.5 1.5 0 0118.5 21h-13A1.5 1.5 0 014 19.5Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 7.5h8M8 11h8M8 14.5h5" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-bold text-[#355872] mb-0.5">Carrera</p>
+                    <p className="text-gray-600">{user?.carrera || 'Sin carrera registrada'}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* COLUMNA CENTRAL: TIMELINE */}
-        <div className="w-[52%] px-10 pt-10 border-r border-gray-200 pb-20">
-          <h3 className="text-2xl font-bold text-[#355872] mb-10">Últimas Actividades</h3>
-          
-          <div className="space-y-10">
-            {actividades.map((grupo, gIdx) => (
-              <div key={gIdx}>
-                <div className="flex items-center gap-4 mb-6">
-                  <span className="text-[#8ab6d6] font-bold text-sm whitespace-nowrap">{grupo.fecha}</span>
-                  <div className="flex-1 border-t border-gray-200"></div>
-                </div>
-                
-                <div className="relative border-l-2 border-gray-200 ml-4 space-y-8 pb-4">
-                  {grupo.items.map((item, iIdx) => (
-                    <div key={iIdx} className="relative pl-10 flex items-start">
-                      <div className="absolute -left-[17px] top-0 w-8 h-8 bg-[#8ab6d6] rounded-full border-[3px] border-white flex items-center justify-center text-white shadow-sm">
-                        {item.tipo === 'Publicada' ? (
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <div className="w-[52%] px-10 pt-10 border-r border-gray-200 pb-20">
+            <h3 className="text-2xl font-bold text-[#355872] mb-10">Actividad reciente</h3>
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-gray-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ab6d6] mb-2">Última publicación</p>
+                {lastPublicationItem ? (
+                  <Link to={lastPublicationPath} className="block">
+                    <p className="font-semibold text-[#355872] hover:underline">{lastPublicationItem.titulo}</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {lastPublication?.fecha_publicacion ? `Publicada el ${formatDate(lastPublication.fecha_publicacion)}` : 'Publicación reciente'}
+                    </p>
+                  </Link>
+                ) : (
+                  <p className="text-gray-500 text-sm">Aún no hay publicaciones registradas.</p>
+                )}
+              </div>
+              <div className="rounded-2xl border border-gray-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ab6d6] mb-2">Última reseña recibida</p>
+                {lastReview ? (
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-[#355872] text-white flex items-center justify-center overflow-hidden shrink-0">
+                        {reviewAuthorImage ? (
+                          <img src={reviewAuthorImage} alt={lastReview?.evaluador?.nombre || 'Reseña'} className="w-full h-full object-cover" />
                         ) : (
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 0a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                          <span className="text-xs font-bold">{reviewAuthorInitials}</span>
                         )}
                       </div>
-                      
-                      <div>
-                        <p className="text-[#355872] text-[15px] mb-1">
-                          <strong className="text-[#2a4356] mr-1">{item.tipo}</strong> 
-                          "{item.titulo}"
-                        </p>
-                        <p className="text-[13px] text-gray-500">
-                          En: <span className="text-[#8ab6d6] font-semibold">{item.en}</span> de {item.categoria}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[#355872]">{lastReview.evaluador?.nombre || 'Estudiante'}</p>
+                        <p className="text-sm text-gray-500">{lastReview.evaluador?.carrera || 'Sin carrera'}</p>
+                        <div className="text-[#f5b301] text-sm mt-1">
+                          {'★'.repeat(lastReview.estrellas)}{'☆'.repeat(5 - lastReview.estrellas)}
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                    {lastReviewPublication ? (
+                      <Link to={lastReviewPublicationPath} className="block rounded-xl border border-gray-200 p-3 bg-white hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 shrink-0">
+                            <img
+                              src={lastReviewPublication?.imagen || lastReview?.publicacion?.imagenes?.[0]?.url_imagen || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?q=80&w=1000&auto=format&fit=crop'}
+                              alt={lastReviewPublication.titulo}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#355872] truncate">{lastReviewPublication.titulo}</p>
+                            <p className="text-xs text-gray-500 mt-1 line-clamp-2">{lastReview.comentario || 'Sin comentario adicional.'}</p>
+                          </div>
+                        </div>
+                      </Link>
+                    ) : (
+                      <p className="text-sm text-gray-500">{lastReview.comentario || 'Sin comentario adicional.'}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-sm">Aún no hay reseñas registradas.</p>
+                )}
               </div>
-            ))}
+            </div>
+          </div>
+
+          <div className="w-[20%] pl-8 pt-10 pb-20 space-y-6">
+            <div className="bg-[#fcfdfa] border border-gray-200 rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#355872] mb-3" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <p className="text-[40px] leading-none font-bold text-[#355872]">{user?.rating_avg ?? 'N/A'}</p>
+              <p className="text-sm font-semibold text-gray-500 mt-2">Rating promedio</p>
+            </div>
+
+            <div className="bg-[#fcfdfa] border border-gray-200 rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#355872] mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <p className="text-[40px] leading-none font-bold text-[#355872]">{publicationsCount}</p>
+              <p className="text-sm font-semibold text-gray-500 mt-2 leading-tight">Publicaciones totales</p>
+            </div>
+
+            <div className="bg-[#fcfdfa] border border-gray-200 rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#355872] mb-3" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M18 10c0 3.866-3.582 7-8 7a8.96 8.96 0 01-3.583-.72L2 17l1.5-3.2A6.968 6.968 0 013 10c0-3.866 3.582-7 8-7s8 3.134 8 7z" />
+              </svg>
+              <p className="text-[40px] leading-none font-bold text-[#355872]">{reviewsCount}</p>
+              <p className="text-sm font-semibold text-gray-500 mt-2 leading-tight">Reseñas recibidas</p>
+            </div>
+          </div>
+        </main>
+
+      {editOpen && isOwnProfile && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4 py-8">
+          <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl border border-gray-200 overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+              <h3 className="text-xl font-bold text-[#355872]">Editar perfil</h3>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="h-10 w-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100"
+                aria-label="Cerrar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form
+              className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 py-6 text-left"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSave();
+              }}
+            >
+              <label className="block md:col-span-2">
+                <span className="text-sm font-bold text-[#355872]">Bio</span>
+                <textarea
+                  value={form.bio}
+                  onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
+                  rows={4}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                  placeholder="Escribe una breve presentación"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-bold text-[#355872]">Foto perfil</span>
+                <input
+                  type="text"
+                  value={form.foto_perfil}
+                  onChange={(event) => setForm((current) => ({ ...current, foto_perfil: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                  placeholder="URL de foto de perfil"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-bold text-[#355872]">Foto portada</span>
+                <input
+                  type="text"
+                  value={form.foto_portada}
+                  onChange={(event) => setForm((current) => ({ ...current, foto_portada: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                  placeholder="URL de portada"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-bold text-[#355872]">Carrera</span>
+                <select
+                  value={form.carrera}
+                  onChange={(event) => setForm((current) => ({ ...current, carrera: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                >
+                  <option value="">Selecciona una carrera</option>
+                  {CAREER_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-sm font-bold text-[#355872]">País</span>
+                <select
+                  value={form.pais}
+                  onChange={(event) => setForm((current) => ({ ...current, pais: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                >
+                  <option value="">Selecciona un país</option>
+                  {COUNTRY_OPTIONS.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-sm font-bold text-[#355872]">Fecha de nacimiento</span>
+                <input
+                  type="date"
+                  value={form.fecha_nacimiento}
+                  onChange={(event) => setForm((current) => ({ ...current, fecha_nacimiento: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
+                />
+              </label>
+              <div className="md:col-span-2 flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(false)}
+                  className="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50"
+                  disabled={saving}
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-semibold disabled:opacity-60"
+                >
+                  {saving ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-
-        {/* COLUMNA DERECHA: TARJETAS DE MÉTRICAS */}
-        <div className="w-[20%] pl-8 pt-10 pb-20 space-y-6">
-          
-          <div className="bg-[#fcfdfa] border border-gray-200 rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#355872] mb-3" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-            </svg>
-            <p className="text-[40px] leading-none font-bold text-[#355872]">4.5</p>
-            <p className="text-sm font-semibold text-gray-500 mt-2">Rating</p>
-          </div>
-
-          <div className="bg-[#fcfdfa] border border-gray-200 rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#355872] mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            <p className="text-[40px] leading-none font-bold text-[#355872]">2</p>
-            <p className="text-sm font-semibold text-gray-500 mt-2 leading-tight">Publicaciones realizadas</p>
-          </div>
-
-        </div>
-      </main>
-    </div>
+      )}
+      </div>
   );
 }

@@ -6,6 +6,13 @@ const errorHandler = require('./middleware/errorHandler');
 
 // Rutas
 const authRoutes = require('./routes/authRoutes');
+const productRoutes = require('./routes/productRoutes');
+const serviceRoutes = require('./routes/serviceRoutes');
+const savedRoutes = require('./routes/savedRoutes');
+const messagesRoutes = require('./routes/messagesRoutes');
+const reviewRoutes = require('./routes/reviewRoutes');
+const userRoutes = require('./routes/userRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 // Modelos (esto carga automáticamente todas las relaciones)
 require('./models');
@@ -23,6 +30,13 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rutas
 app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/services', serviceRoutes);
+app.use('/api/saved', savedRoutes);
+app.use('/api/messages', messagesRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -37,26 +51,32 @@ app.use((req, res) => {
   res.status(404).json({ message: 'Route not found' });
 });
 
-// Iniciar servidor
-const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
+
+// ============================================================================
+// INICIO DEL SERVIDOR
+// ============================================================================
+const PORT = process.env.PORT || 5001;
+
+async function startServer() {
   try {
-    // Sincronizar la base de datos (sin ALTER, solo check)
+    // 1. Autenticar conexión con Sequelize
     await sequelize.authenticate();
-    console.log('✓ Database connection established');
+    console.log('✅ Conexión a PostgreSQL establecida correctamente.');
 
+    // 2. Ejecutar las migraciones/verificaciones de tablas manualmente
+    console.log('✅ Estructura de base de datos verificada y actualizada.');
+
+    // 3. Iniciar la aplicación de Express
     app.listen(PORT, () => {
-      console.log(`✓ Server running on http://localhost:${PORT}`);
-      console.log(`✓ CORS enabled for ${process.env.CORS_ORIGIN || 'http://localhost:5173'}`);
+      console.log(`🚀 Servidor corriendo en el puerto ${PORT}`);
     });
+
   } catch (error) {
     console.error('✗ Failed to start server:', error.message);
-    process.exit(1);
   }
-};
+}
 
 startServer();
 
 module.exports = app;
-

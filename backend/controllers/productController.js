@@ -1,98 +1,179 @@
-const { Product, User, Review } = require('../models');
+const sequelize = require('../config/database');
+const { Publicacion, ProductoMarketplace, User, ImagenPublicacion } = require('../models');
 const { Op } = require('sequelize');
 
-// Crear un producto
+const buildFeaturedOrder = (sequelize) => [
+  sequelize.literal(`CASE
+    WHEN "publicacion"."es_destacada" = true
+      AND ("publicacion"."destacada_hasta" IS NULL OR "publicacion"."destacada_hasta" > NOW())
+    THEN 0 ELSE 1 END`),
+  ['publicacion', 'fecha_publicacion', 'DESC'],
+];
+
+const normalizeImages = async (publicacionId, imagenes) => {
+  if (!Array.isArray(imagenes) || imagenes.length === 0) {
+    return;
+  }
+
+  const rows = imagenes.slice(0, 6).map((item, index) => {
+    if (typeof item === 'string') {
+      return { publicacion_id: publicacionId, url_imagen: item, es_principal: index === 0 };
+    }
+
+    return {
+      publicacion_id: publicacionId,
+      url_imagen: item.url_imagen,
+      es_principal: item.es_principal ?? index === 0,
+    };
+  });
+
+  if (rows.length && !rows.some((row) => row.es_principal)) {
+    rows[0].es_principal = true;
+  }
+
+  await ImagenPublicacion.bulkCreate(rows);
+};
+
+const normalizeEstadoArticulo = (value) => {
+  const normalized = String(value || '').trim().toLowerCase();
+
+  if (['nuevo', 'nueva'].includes(normalized)) return 'nuevo';
+  if (['usado', 'usada'].includes(normalized)) return 'usado';
+  if (['poco uso', 'poco usado', 'como nuevo', 'seminuevo', 'semi nuevo'].includes(normalized)) return 'poco uso';
+
+  return value;
+};
+
 const createProduct = async (req, res, next) => {
   try {
-    const { title, description, category, subject, price, condition, images } = req.body;
+    const { titulo, descripcion, categoria, materia, precio, estado_articulo, imagenes, es_destacada, destacada_hasta } = req.body;
+    const estadoArticuloNormalizado = normalizeEstadoArticulo(estado_articulo);
 
-    if (!title || !description || !price) {
+    if (!titulo || !descripcion || precio == null || !categoria || !estado_articulo) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const product = await Product.create({
-      sellerId: req.user.id,
-      title,
-      description,
-      category: category || 'other',
-      subject,
-      price,
-      condition: condition || 'good',
-      images: images || [],
+    const publicacion = await Publicacion.create({
+      usuario_id: req.user.id,
+      tipo: 'marketplace',
+      es_destacada: !!es_destacada,
+      destacada_hasta: destacada_hasta || null,
+    });
+
+    await ProductoMarketplace.create({
+      publicacion_id: publicacion.id,
+      titulo,
+      precio,
+      estado_articulo: estadoArticuloNormalizado,
+      categoria,
+      materia: materia || null,
+      descripcion,
+    });
+
+    await normalizeImages(publicacion.id, imagenes);
+
+    const fullProduct = await ProductoMarketplace.findOne({
+      where: { publicacion_id: publicacion.id },
+      include: [{
+        model: Publicacion,
+        as: 'publicacion',
+        include: [
+          { model: User, as: 'autor', attributes: { exclude: ['password_hash'] } },
+          { model: ImagenPublicacion, as: 'imagenes' },
+        ],
+      }],
     });
 
     res.status(201).json({
       message: 'Product created successfully',
-      product,
+      product: formatProduct(fullProduct),
     });
   } catch (error) {
     next(error);
   }
 };
 
-// Obtener todos los productos con filtros
+const formatProduct = (row) => ({
+  id: row.publicacion_id,
+  titulo: row.titulo,
+  precio: row.precio,
+  estado_articulo: row.estado_articulo,
+  categoria: row.categoria,
+  materia: row.materia,
+  descripcion: row.descripcion,
+  es_destacada: row.publicacion?.es_destacada || false,
+  destacada_hasta: row.publicacion?.destacada_hasta || null,
+  imagen: row.publicacion?.imagenes?.find((img) => img.es_principal)?.url_imagen || row.publicacion?.imagenes?.[0]?.url_imagen || null,
+  publicacion: row.publicacion,
+});
+
 const getProducts = async (req, res, next) => {
   try {
-    const {
-      category,
-      subject,
-      condition,
-      minPrice,
-      maxPrice,
-      search,
-      page = 1,
-      limit = 12,
-      sort = 'recent'
-    } = req.query;
-
+    const { categoria, estado_articulo, materia, minPrice, maxPrice, search, sort = 'recent', page = 1, limit = 12 } = req.query;
     const offset = (page - 1) * limit;
+    const where = {};
+    const publicacionWhere = { estado: 'activa' };
 
-    const where = { available: true };
-
-    if (category) {
-      where.category = category;
-    }
-
-    if (subject) {
-      where.subject = { [Op.iLike]: `%${subject}%` };
-    }
-
-    if (condition) {
-      where.condition = condition;
-    }
-
+    if (categoria) where.categoria = { [Op.iLike]: `%${categoria}%` };
+    if (estado_articulo) where.estado_articulo = estado_articulo;
+    if (materia) where.materia = { [Op.iLike]: `%${materia}%` };
     if (minPrice || maxPrice) {
-      where.price = {};
-      if (minPrice) where.price[Op.gte] = minPrice;
-      if (maxPrice) where.price[Op.lte] = maxPrice;
+      where.precio = {};
+      if (minPrice) where.precio[Op.gte] = minPrice;
+      if (maxPrice) where.precio[Op.lte] = maxPrice;
     }
-
     if (search) {
       where[Op.or] = [
-        { title: { [Op.iLike]: `%${search}%` } },
-        { description: { [Op.iLike]: `%${search}%` } },
+        { titulo: { [Op.iLike]: `%${search}%` } },
+        { descripcion: { [Op.iLike]: `%${search}%` } },
+        { categoria: { [Op.iLike]: `%${search}%` } },
+        { materia: { [Op.iLike]: `%${search}%` } },
       ];
     }
 
-    let order = [['createdAt', 'DESC']];
-    if (sort === 'price-low') order = [['price', 'ASC']];
-    if (sort === 'price-high') order = [['price', 'DESC']];
-    if (sort === 'rating') order = [['rating', 'DESC']];
+    const order = [];
+    const featuredOrder = buildFeaturedOrder(sequelize);
+    order.push(...featuredOrder);
+    if (sort === 'price_asc') {
+      order.push(['precio', 'ASC']);
+    } else if (sort === 'price_desc') {
+      order.push(['precio', 'DESC']);
+    } else {
+      order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
+    }
 
-    const { count, rows } = await Product.findAndCountAll({
+    const { count, rows } = await ProductoMarketplace.findAndCountAll({
       where,
-      include: [{
-        model: User,
-        as: 'seller',
-        attributes: ['id', 'firstName', 'lastName', 'rating', 'verified'],
-      }],
+      include: [
+        {
+          model: Publicacion,
+          as: 'publicacion',
+          required: true,
+          where: publicacionWhere,
+          include: [
+            {
+              model: User,
+              as: 'autor',
+              attributes: ['id', 'nombre', 'carrera', 'pais', 'rating_avg', 'foto_perfil'],
+            },
+            {
+              model: ImagenPublicacion,
+              as: 'imagenes',
+            },
+          ],
+        },
+      ],
       limit: parseInt(limit),
       offset,
       order,
+      subQuery: false,
+      distinct: true,
     });
 
+    const products = rows.map((row) => formatProduct(row));
+
     res.json({
-      products: rows,
+      products,
       pagination: {
         total: count,
         pages: Math.ceil(count / limit),
@@ -104,90 +185,138 @@ const getProducts = async (req, res, next) => {
   }
 };
 
-// Obtener un producto por ID
 const getProductById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const product = await Product.findByPk(id, {
+    const product = await ProductoMarketplace.findOne({
+      where: { publicacion_id: id },
       include: [
         {
-          model: User,
-          as: 'seller',
-          attributes: ['id', 'firstName', 'lastName', 'rating', 'verified', 'phone', 'university'],
-        },
-        {
-          model: Review,
-          as: 'reviews',
-          include: [{ model: User, as: 'reviewer', attributes: ['firstName', 'lastName'] }],
+          model: Publicacion,
+          as: 'publicacion',
+          where: { estado: 'activa' },
+          include: [
+            {
+              model: User,
+              as: 'autor',
+              attributes: ['id', 'nombre', 'carrera', 'pais', 'rating_avg', 'foto_perfil'],
+            },
+            {
+              model: ImagenPublicacion,
+              as: 'imagenes',
+            },
+          ],
         },
       ],
     });
 
-    if (!product) {
+    const productByPublication = product ? null : await Publicacion.findOne({
+      where: { id },
+      include: [
+        {
+          model: ProductoMarketplace,
+          as: 'producto',
+          include: [
+            {
+              model: Publicacion,
+              as: 'publicacion',
+              where: { estado: 'activa' },
+              include: [
+                {
+                  model: User,
+                  as: 'autor',
+                  attributes: ['id', 'nombre', 'carrera', 'pais', 'rating_avg', 'foto_perfil'],
+                },
+                {
+                  model: ImagenPublicacion,
+                  as: 'imagenes',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const resolvedProduct = product || productByPublication?.producto || null;
+
+    if (!resolvedProduct) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.json(product);
+    res.json({
+      product: formatProduct(resolvedProduct),
+    });
   } catch (error) {
     next(error);
   }
 };
 
-// Actualizar un producto
 const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, description, category, subject, price, condition, images, available } = req.body;
+    const { titulo, descripcion, categoria, materia, precio, estado_articulo, es_destacada, destacada_hasta } = req.body;
+    const estadoArticuloNormalizado = estado_articulo ? normalizeEstadoArticulo(estado_articulo) : undefined;
 
-    const product = await Product.findByPk(id);
+    const product = await ProductoMarketplace.findOne({
+      where: { publicacion_id: id },
+      include: [{ model: Publicacion, as: 'publicacion' }],
+    });
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.sellerId !== req.user.id) {
+    if (product.publicacion.usuario_id !== req.user.id) {
       return res.status(403).json({ message: 'You can only edit your own products' });
     }
 
     await product.update({
-      title: title || product.title,
-      description: description || product.description,
-      category: category || product.category,
-      subject: subject || product.subject,
-      price: price || product.price,
-      condition: condition || product.condition,
-      images: images || product.images,
-      available: available !== undefined ? available : product.available,
+      titulo: titulo || product.titulo,
+      descripcion: descripcion || product.descripcion,
+      categoria: categoria || product.categoria,
+      materia: materia !== undefined ? materia : product.materia,
+      precio: precio != null ? precio : product.precio,
+      estado_articulo: estadoArticuloNormalizado || product.estado_articulo,
+    });
+
+    await product.publicacion.update({
+      es_destacada: typeof es_destacada === 'boolean' ? es_destacada : product.publicacion.es_destacada,
+      destacada_hasta: destacada_hasta !== undefined ? destacada_hasta : product.publicacion.destacada_hasta,
     });
 
     res.json({
       message: 'Product updated successfully',
-      product,
+      product: formatProduct(await ProductoMarketplace.findOne({
+        where: { publicacion_id: id },
+        include: [{
+          model: Publicacion,
+          as: 'publicacion',
+          include: [
+            { model: User, as: 'autor', attributes: { exclude: ['password_hash'] } },
+            { model: ImagenPublicacion, as: 'imagenes' },
+          ],
+        }],
+      })),
     });
   } catch (error) {
     next(error);
   }
 };
 
-// Eliminar un producto
 const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const product = await Product.findByPk(id);
+    const publicacion = await Publicacion.findOne({ where: { id, usuario_id: req.user.id, tipo: 'marketplace' } });
 
-    if (!product) {
-      return res.status(404).json({ message: 'Product not found' });
+    if (!publicacion) {
+      return res.status(404).json({ message: 'Product not found or not owned by user' });
     }
 
-    if (product.sellerId !== req.user.id) {
-      return res.status(403).json({ message: 'You can only delete your own products' });
-    }
-
-    await product.destroy();
-
-    res.json({ message: 'Product deleted successfully' });
+    await publicacion.update({ estado: 'inactiva' });
+    res.json({ message: 'Product deleted successfully', deleted: true });
   } catch (error) {
     next(error);
   }
@@ -200,4 +329,3 @@ module.exports = {
   updateProduct,
   deleteProduct,
 };
-

@@ -3,20 +3,20 @@ const sequelize = require('../config/database');
 
 const Order = sequelize.define('Order', {
   id: {
-    type: DataTypes.UUID,
-    defaultValue: DataTypes.UUIDV4,
+    type: DataTypes.INTEGER,
     primaryKey: true,
+    autoIncrement: true,
   },
   buyerId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'usuarios',
       key: 'id',
     },
   },
   productId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: true,
     references: {
       model: 'Products',
@@ -24,7 +24,7 @@ const Order = sequelize.define('Order', {
     },
   },
   serviceId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: true,
     references: {
       model: 'Services',
@@ -32,10 +32,10 @@ const Order = sequelize.define('Order', {
     },
   },
   sellerId: {
-    type: DataTypes.UUID,
+    type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Users',
+      model: 'usuarios',
       key: 'id',
     },
   },

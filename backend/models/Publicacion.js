@@ -27,10 +27,17 @@ const Publicacion = sequelize.define('Publicacion', {
     type: DataTypes.ENUM('activa', 'inactiva'),
     defaultValue: 'activa',
   },
+  es_destacada: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  destacada_hasta: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   tableName: 'publicaciones',
   timestamps: false,
 });
 
 module.exports = Publicacion;
-

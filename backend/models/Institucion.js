@@ -12,8 +12,7 @@ const Institucion = sequelize.define('Institucion', {
     allowNull: false,
   },
   dominio_autorizado: {
-    type: DataTypes.STRING(50),
-    unique: true,
+    type: DataTypes.ARRAY(DataTypes.STRING), // <-- Cambiado a ARRAY
     allowNull: false,
   },
 }, {

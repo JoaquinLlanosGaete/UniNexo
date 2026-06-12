@@ -31,14 +31,28 @@ const Conversacion = sequelize.define('Conversacion', {
       key: 'id',
     },
   },
+  estado: {
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    defaultValue: 'activa',
+  },
   fecha_creacion: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
   },
+  cerrada_en: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   tableName: 'conversaciones',
   timestamps: false,
+  indexes: [
+    {
+      unique: true,
+      fields: ['publicacion_id', 'comprador_id', 'vendedor_id'],
+    },
+  ],
 });
 
 module.exports = Conversacion;
-

@@ -29,6 +29,10 @@ const ProductoMarketplace = sequelize.define('ProductoMarketplace', {
     type: DataTypes.STRING(50),
     allowNull: false,
   },
+  materia: {
+    type: DataTypes.STRING(50),
+    allowNull: true,
+  },
   descripcion: {
     type: DataTypes.TEXT,
     allowNull: false,
@@ -39,4 +43,3 @@ const ProductoMarketplace = sequelize.define('ProductoMarketplace', {
 });
 
 module.exports = ProductoMarketplace;
-

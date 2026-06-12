@@ -1,4 +1,5 @@
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
+  void _next;
   console.error(err);
 
   if (err.name === 'ValidationError') {
@@ -38,4 +39,3 @@ const errorHandler = (err, req, res, next) => {
 };
 
 module.exports = errorHandler;
-

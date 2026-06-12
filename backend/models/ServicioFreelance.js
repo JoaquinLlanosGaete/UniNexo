@@ -26,8 +26,12 @@ const ServicioFreelance = sequelize.define('ServicioFreelance', {
     },
   },
   disponibilidad_horaria: {
-    type: DataTypes.STRING(255),
+    type: DataTypes.TEXT,
     allowNull: false,
+  },
+  url_portada: {
+    type: DataTypes.TEXT,
+    allowNull: true,
   },
   descripcion: {
     type: DataTypes.TEXT,
@@ -39,4 +43,3 @@ const ServicioFreelance = sequelize.define('ServicioFreelance', {
 });
 
 module.exports = ServicioFreelance;
-

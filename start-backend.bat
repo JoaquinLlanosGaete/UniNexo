@@ -11,7 +11,7 @@ echo ╚════════════════════════
 echo.
 
 REM Cambiar a la carpeta backend
-cd backend
+cd "E:\intellij projects\UniNexov2\UniNexo\backend"
 
 echo ✓ Verificando Node.js...
 node --version
@@ -22,7 +22,7 @@ echo   (Si el servidor falla aquí, asegúrate que PostgreSQL está iniciado)
 
 echo.
 echo ✓ Verificando dependencias...
-if not exist "node_modules" (
+if not exist "E:\intellij projects\UniNexov2\UniNexo\backend\node_modules" (
     echo   Instalando dependencias...
     call npm install
 ) else (
@@ -36,8 +36,10 @@ echo ╚════════════════════════
 echo.
 
 REM Iniciar en modo desarrollo
-start "Backend" cmd /c "cd backend && npm run dev"
-start "Frontend" cmd /c "npm run dev"
+E:
+start "Backend" cmd /c "cd E:\intellij projects\UniNexov2\UniNexo\backend && npm run dev"
+E:
+start "Frontend" cmd /c "cd E:\intellij projects\UniNexov2\UniNexo\ && npm run dev"
 
 
 

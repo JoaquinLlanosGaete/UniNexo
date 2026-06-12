@@ -1,17 +1,142 @@
 // src/App.jsx
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Login from './pages/Login';
-import Home from './pages/Home';
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { authApi } from './services/api';
+import Loginv1 from './pages/Login.jsx';
+import Register from './pages/Register';
+import Homev1 from './pages/Home.jsx';
+import Services from './pages/Services';
+import Marketplace from './pages/Marketplace';
+import Profile from './pages/Profile';
+import ServiceDetails from './pages/ServiceDetails';
+import ProductDetails from './pages/ProductDetails';
+import Saved from './pages/Saved';
+import PublishService from './pages/PublishService';
+import PublishProduct from './pages/PublishProduct';
+import Messages from './pages/Messages';
+import Admin from './pages/Admin';
+
+const SESSION_CHECK_ROUTES = ['/saved', '/publish-service', '/publish-product', '/messages', '/profile', '/admin', '/users'];
+
+function RequireAuth({ children }) {
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+  useEffect(() => {
+    let mounted = true;
+
+    const forceLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      navigate('/login', { replace: true });
+    };
+
+    const check = async () => {
+      if (!token) {
+        forceLogout();
+        return;
+      }
+
+      try {
+        await authApi.getProfile(token);
+        if (!mounted) return;
+        setAllowed(true);
+      } catch (err) {
+        if (!mounted) return;
+        if (err?.status === 403 || err?.message === 'User account is not active') {
+          forceLogout();
+          return;
+        }
+        forceLogout();
+      } finally {
+        if (mounted) setReady(true);
+      }
+    };
+
+    check();
+
+    return () => {
+      mounted = false;
+    };
+  }, [navigate, token]);
+
+  if (!ready) {
+    return <div className="min-h-screen bg-white flex items-center justify-center text-gray-700">Verificando sesión...</div>;
+  }
+
+  return allowed ? children : null;
+}
+
+function SessionGuard() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+  useEffect(() => {
+    if (!token) return;
+
+    let mounted = true;
+
+    const forceLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      navigate('/login', { replace: true });
+    };
+
+    const shouldCheck = SESSION_CHECK_ROUTES.some((route) => location.pathname.startsWith(route));
+
+    if (!shouldCheck) return undefined;
+
+    const checkSession = async () => {
+      try {
+        await authApi.getProfile(token);
+      } catch (err) {
+        if (!mounted) return;
+        if (err?.status === 403 || err?.message === 'User account is not active') {
+          forceLogout();
+        }
+      }
+    };
+
+    checkSession();
+
+    const intervalId = window.setInterval(checkSession, 30000);
+
+    return () => {
+      mounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [location.pathname, navigate, token]);
+
+  return null;
+}
 
 function App() {
   return (
     <BrowserRouter>
+      <SessionGuard />
       <Routes>
-        {/* La landing page será la raíz / */}
-        <Route path="/" element={<Home />} />
-        
-        {/* El login estará en /login */}
-        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Homev1 />} />
+
+        <Route path="/login" element={<Loginv1 />} />
+        <Route path="/register" element={<Register />} />
+
+        <Route path="/services" element={<Services />} />
+        <Route path="/services/:id" element={<ServiceDetails />} />
+
+        <Route path="/marketplace" element={<Marketplace />} />
+        <Route path="/products/:id" element={<ProductDetails />} />
+
+        <Route path="/saved" element={<RequireAuth><Saved /></RequireAuth>} />
+        <Route path="/publish-service" element={<RequireAuth><PublishService /></RequireAuth>} />
+        <Route path="/publish-product" element={<RequireAuth><PublishProduct /></RequireAuth>} />
+        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+
+        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="/users/:id" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
       </Routes>
     </BrowserRouter>
   );

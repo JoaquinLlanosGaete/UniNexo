@@ -6,7 +6,7 @@ const {
   updateService,
   deleteService,
 } = require('../controllers/serviceController');
-const { auth, authorize } = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -15,9 +15,9 @@ router.get('/', getServices);
 router.get('/:id', getServiceById);
 
 // Rutas protegidas
-router.post('/', auth, authorize('tutor', 'admin'), createService);
-router.put('/:id', auth, authorize('tutor', 'admin'), updateService);
-router.delete('/:id', auth, authorize('tutor', 'admin'), deleteService);
+router.post('/', auth, createService);
+router.put('/:id', auth, updateService);
+router.delete('/:id', auth, deleteService);
 
 module.exports = router;
 

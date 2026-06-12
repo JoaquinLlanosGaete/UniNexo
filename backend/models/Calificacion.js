@@ -50,7 +50,19 @@ const Calificacion = sequelize.define('Calificacion', {
 }, {
   tableName: 'calificaciones',
   timestamps: false,
+  indexes: [
+    {
+      unique: true,
+      fields: ['evaluador_id', 'vendedor_id', 'publicacion_id'],
+    },
+  ],
+  validate: {
+    evaluatorCannotBeSeller() {
+      if (this.evaluador_id === this.vendedor_id) {
+        throw new Error('evaluador_id no puede ser igual a vendedor_id');
+      }
+    },
+  },
 });
 
 module.exports = Calificacion;
-

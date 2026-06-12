@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import logoUniversitario from '../assets/logoPucv.png';
 import { authApi } from '../services/api';
 
@@ -77,6 +77,13 @@ function Login() {
         >
           {loading ? 'Ingresando...' : 'Ingresar'}
         </button>
+
+        <p className="text-sm text-center text-gray-500">
+          ¿No tienes una cuenta?{' '}
+          <Link to="/register" className="text-[#355872] font-semibold hover:underline">
+            Regístrate aquí
+          </Link>
+        </p>
       </form>
     </div>
   );

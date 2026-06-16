@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const { Op } = require('sequelize'); // <-- Importamos los operadores de Sequelize
+const { Op } = require('sequelize');
 const { User, Institucion, EmailVerificado } = require('../models');
 
 // Generar JWT
@@ -13,7 +13,7 @@ const generateToken = (user) => {
         rol: user.rol || 'estudiante',
         estado_usuario: user.estado_usuario || 'activo',
       },
-      process.env.JWT_SECRET,
+      process.env.JWT_SECRET || 'secret_key',
       { expiresIn: process.env.JWT_EXPIRE || '7d' }
   );
 };
@@ -27,7 +27,6 @@ const register = async (req, res, next) => {
       return res.status(400).json({ message: 'Campos faltantes' });
     }
 
-    // Verificar si el usuario ya existe
     const existingUser = await User.findOne({ where: { email } });
     if (existingUser) {
       return res.status(400).json({ message: 'El correo ya está en uso' });
@@ -38,7 +37,7 @@ const register = async (req, res, next) => {
       return res.status(400).json({ message: 'Email inválido' });
     }
 
-    // Buscar institución usando Op.contains para revisar dentro del array de dominios
+    // Buscar institución
     const institucion = institucion_id
         ? await Institucion.findByPk(institucion_id)
         : await Institucion.findOne({
@@ -53,19 +52,18 @@ const register = async (req, res, next) => {
       return res.status(400).json({ message: 'El dominio del correo no está autorizado para registrar estudiantes' });
     }
 
-    // Verificar si el array de dominios de la institución incluye el dominio ingresado
     if (!institucion.dominio_autorizado.includes(domain)) {
       return res.status(400).json({ message: 'La institución seleccionada no coincide con el dominio del correo' });
     }
 
-    // Crear usuario con institución validada
+    // Crear usuario
     const user = await User.create({
       email,
       password,
       nombre,
       carrera,
       pais: pais || 'Chile',
-      fecha_nacimiento: fecha_nacimiento || null,
+      fecha_nacimiento: fecha_nacimiento || null, // Pasa directo como string
       institucion_id: institucion.id,
       rol: 'estudiante',
       estado_usuario: 'activo',
@@ -91,7 +89,7 @@ const register = async (req, res, next) => {
   }
 };
 
-// Loginv1
+// Login
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -135,7 +133,7 @@ const login = async (req, res, next) => {
 const getProfile = async (req, res, next) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: { exclude: ['password_hash'] },
+      attributes: { exclude: ['password_hash', 'password'] },
       include: [
         { association: 'institucion', attributes: ['id', 'nombre'] },
         { association: 'verificacion', attributes: ['verificado', 'fecha_expiracion'] },
@@ -150,16 +148,22 @@ const getProfile = async (req, res, next) => {
     payload.emailVerified = !!user.verificacion?.verificado;
     delete payload.verificacion;
 
+    // Aseguramos enviar solo los 10 primeros caracteres (YYYY-MM-DD)
+    if (payload.fecha_nacimiento) {
+      payload.fecha_nacimiento = String(payload.fecha_nacimiento).substring(0, 10);
+    }
+
     res.json(payload);
   } catch (error) {
     next(error);
   }
 };
 
+// Actualizar perfil
 const updateProfile = async (req, res, next) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: { exclude: ['password_hash'] },
+      attributes: { exclude: ['password_hash', 'password'] },
     });
 
     if (!user) {
@@ -187,7 +191,7 @@ const updateProfile = async (req, res, next) => {
     });
 
     const updated = await User.findByPk(user.id, {
-      attributes: { exclude: ['password_hash'] },
+      attributes: { exclude: ['password_hash', 'password'] },
       include: [
         { association: 'institucion', attributes: ['id', 'nombre'] },
         { association: 'verificacion', attributes: ['verificado', 'fecha_expiracion'] },
@@ -197,6 +201,11 @@ const updateProfile = async (req, res, next) => {
     const payload = updated.toJSON();
     payload.emailVerified = !!updated.verificacion?.verificado;
     delete payload.verificacion;
+
+    // Aseguramos enviar solo los 10 primeros caracteres (YYYY-MM-DD)
+    if (payload.fecha_nacimiento) {
+      payload.fecha_nacimiento = String(payload.fecha_nacimiento).substring(0, 10);
+    }
 
     res.json({ message: 'Profile updated successfully', user: payload });
   } catch (error) {

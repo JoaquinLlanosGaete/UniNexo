@@ -32,14 +32,14 @@ const buildQuery = (params = {}) => {
 };
 
 export const authApi = {
-  async register({ email, password, nombre, carrera }) {
+  async register({ email, password, nombre, carrera, pais, fecha_nacimiento, institucion_id }) {
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : email;
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ email: normalizedEmail, password, nombre, carrera }),
+      body: JSON.stringify({ email: normalizedEmail, password, nombre, carrera, pais, fecha_nacimiento, institucion_id }),
     });
 
     return parseApiResponse(response);
@@ -126,6 +126,31 @@ export const servicesApi = {
     });
     return parseApiResponse(response);
   },
+
+  // NUEVO: Método para actualizar servicio
+  async update(id, data, token) {
+    const response = await fetch(`${API_BASE_URL}/services/${id}`, {
+      method: 'PUT', // o PATCH, dependiendo de tu backend
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Método para eliminar servicio
+  async delete(id) {
+    const token = localStorage.getItem('token'); // Rescatamos el token automáticamente
+    const response = await fetch(`${API_BASE_URL}/services/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return parseApiResponse(response);
+  },
 };
 
 export const productsApi = {
@@ -147,6 +172,31 @@ export const productsApi = {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(data),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Método para actualizar producto
+  async update(id, data, token) {
+    const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+      method: 'PUT', // o PATCH, dependiendo de tu backend
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Método para eliminar producto
+  async delete(id) {
+    const token = localStorage.getItem('token'); // Rescatamos el token automáticamente
+    const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     });
     return parseApiResponse(response);
   },

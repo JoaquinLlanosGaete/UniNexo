@@ -45,7 +45,7 @@ const User = sequelize.define('User', {
     defaultValue: 'Chile',
   },
   fecha_nacimiento: {
-    type: DataTypes.DATE,
+    type: DataTypes.DATEONLY, // <-- CAMBIADO A DATEONLY
     allowNull: true,
   },
   rating_avg: {
@@ -80,7 +80,8 @@ const User = sequelize.define('User', {
   },
 }, {
   tableName: 'usuarios',
-  timestamps: false,hooks: {
+  timestamps: false,
+  hooks: {
     beforeValidate: async (user) => {
       if (user.password) {
         const salt = await bcrypt.genSalt(10);
@@ -99,7 +100,6 @@ const User = sequelize.define('User', {
 // ============================================================================
 // SAFE METHOD ATTACHMENT
 // ============================================================================
-// Defines the methods once
 const attachInstanceMethods = (target) => {
   target.comparePassword = async function (password) {
     return await bcrypt.compare(password, this.password_hash);
@@ -112,15 +112,11 @@ const attachInstanceMethods = (target) => {
   };
 };
 
-// Dynamically attaches them depending on what your Sequelize instance exposes
 if (User.prototype) {
-  // Modern Sequelize versions (v4+)
   attachInstanceMethods(User.prototype);
 } else if (User.Instance && User.Instance.prototype) {
-  // Older Sequelize versions (v3)
   attachInstanceMethods(User.Instance.prototype);
 } else {
-  // Fallback for custom ORM wrappers or strict object returns
   attachInstanceMethods(User);
 }
 

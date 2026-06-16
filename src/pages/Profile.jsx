@@ -53,6 +53,11 @@ export default function Profile() {
           if (!mounted) return null;
           const normalizedUser = userData?.user || userData;
           setUser(normalizedUser);
+
+          // SOLUCIÓN: Limpiar la fecha para el input type="date"
+          const rawDate = normalizedUser?.fecha_nacimiento || '';
+          const safeDate = rawDate ? String(rawDate).substring(0, 10) : '';
+
           setForm({
             nombre: normalizedUser?.nombre || '',
             carrera: normalizedUser?.carrera || '',
@@ -60,7 +65,7 @@ export default function Profile() {
             bio: normalizedUser?.bio || '',
             foto_perfil: normalizedUser?.foto_perfil || '',
             foto_portada: normalizedUser?.foto_portada || '',
-            fecha_nacimiento: normalizedUser?.fecha_nacimiento || '',
+            fecha_nacimiento: safeDate,
           });
 
           const userId = normalizedUser?.id;
@@ -109,7 +114,8 @@ export default function Profile() {
   const formatDate = (value) => {
     if (!value) return 'No registrado';
     const date = new Date(value);
-    return date.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+    // SOLUCIÓN: Usar timeZone: 'UTC' evita que el navegador descuente horas y cambie de día
+    return date.toLocaleDateString('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   };
 
   const handleSave = async () => {
@@ -122,6 +128,11 @@ export default function Profile() {
     try {
       const res = await authApi.updateProfile(form, token);
       setUser(res.user);
+
+      // SOLUCIÓN: Limpiar la fecha tras guardar
+      const rawDate = res.user?.fecha_nacimiento || '';
+      const safeDate = rawDate ? String(rawDate).substring(0, 10) : '';
+
       setForm({
         nombre: res.user?.nombre || '',
         carrera: res.user?.carrera || '',
@@ -129,7 +140,7 @@ export default function Profile() {
         bio: res.user?.bio || '',
         foto_perfil: res.user?.foto_perfil || '',
         foto_portada: res.user?.foto_portada || '',
-        fecha_nacimiento: res.user?.fecha_nacimiento || '',
+        fecha_nacimiento: safeDate,
       });
       localStorage.setItem('user', JSON.stringify(res.user));
       setEditOpen(false);

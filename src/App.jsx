@@ -16,7 +16,8 @@ import PublishProduct from './pages/PublishProduct';
 import Messages from './pages/Messages';
 import Admin from './pages/Admin';
 
-const SESSION_CHECK_ROUTES = ['/saved', '/publish-service', '/publish-product', '/messages', '/profile', '/admin', '/users'];
+// 1. Agregamos las rutas de edición al validador de sesión
+const SESSION_CHECK_ROUTES = ['/saved', '/publish-service', '/publish-product', '/edit-service', '/edit-product', '/messages', '/profile', '/admin', '/users'];
 
 function RequireAuth({ children }) {
   const navigate = useNavigate();
@@ -130,8 +131,15 @@ function App() {
           <Route path="/products/:id" element={<ProductDetails />} />
 
           <Route path="/saved" element={<RequireAuth><Saved /></RequireAuth>} />
+
+          {/* Rutas para crear publicaciones */}
           <Route path="/publish-service" element={<RequireAuth><PublishService /></RequireAuth>} />
           <Route path="/publish-product" element={<RequireAuth><PublishProduct /></RequireAuth>} />
+
+          {/* 2. Nuevas rutas para editar publicaciones usando los mismos componentes */}
+          <Route path="/edit-service/:id" element={<RequireAuth><PublishService /></RequireAuth>} />
+          <Route path="/edit-product/:id" element={<RequireAuth><PublishProduct /></RequireAuth>} />
+
           <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
 
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />

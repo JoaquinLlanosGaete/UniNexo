@@ -19,7 +19,7 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
   const [carrera, setCarrera] = useState('');
-  const [pais, setPais] = useState('Chile');
+  const [pais, setPais] = useState('');
   const [fechaNacimiento, setFechaNacimiento] = useState('');
   const [institucionId, setInstitucionId] = useState('');
   const [password, setPassword] = useState('');

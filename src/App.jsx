@@ -1,3 +1,4 @@
+// src/App.jsx
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { authApi } from './services/api';
@@ -16,6 +17,7 @@ import Messages from './pages/Messages';
 import Admin from './pages/Admin';
 import VerifyEmail from './pages/VerifyEmail';
 
+// 1. Agregamos las rutas de edición al validador de sesión
 const SESSION_CHECK_ROUTES = ['/saved', '/publish-service', '/publish-product', '/edit-service', '/edit-product', '/messages', '/profile', '/admin', '/users'];
 
 function RequireAuth({ children }) {

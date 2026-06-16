@@ -10,14 +10,16 @@ export default function Marketplace() {
   const [searchParams] = useSearchParams();
   const [productos, setProductos] = useState([]);
   const [search, setSearch] = useState(searchParams.get('q') || '');
+
+  // Eliminamos 'materia' del estado de filtros
   const [filters, setFilters] = useState({
     categoria: '',
     estado_articulo: '',
-    materia: '',
     minPrice: '',
     maxPrice: '',
     sort: 'recent',
   });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -44,7 +46,7 @@ export default function Marketplace() {
       }
 
       setLoading(false);
-    }, 0);
+    }, 500); // Debounce de 500ms para no saturar la API al mover la barra
 
     return () => clearTimeout(timer);
   }, [search, filters]);
@@ -58,10 +60,10 @@ export default function Marketplace() {
     if (searchParams.has('q')) {
       navigate('/marketplace');
     }
+    // Eliminamos 'materia' del reseteo de filtros
     setFilters({
       categoria: '',
       estado_articulo: '',
-      materia: '',
       minPrice: '',
       maxPrice: '',
       sort: 'recent',
@@ -115,7 +117,6 @@ export default function Marketplace() {
 
         <main className="max-w-[1400px] mx-auto px-8 flex items-start gap-12 pt-8 pb-20">
           <div className="w-[20%] pt-14 space-y-8 sticky top-8">
-            {/* ... Filtros laterales (Sin cambios) ... */}
             <div>
               <h4 className="text-sm font-bold text-gray-800 mb-4">Estado</h4>
               <div className="flex flex-col gap-3 text-sm text-gray-600">
@@ -125,33 +126,78 @@ export default function Marketplace() {
               </div>
             </div>
             <hr className="border-gray-100" />
+
             <div>
               <h4 className="text-sm font-bold text-gray-800 mb-4">Precios</h4>
               <div className="relative pt-2 pb-4">
-                <div className="h-1 w-full bg-gray-200 rounded-full"><div className="h-1 bg-[#8ab6d6] w-full rounded-full"></div></div>
-                <div className="w-3 h-3 bg-white border-2 border-[#8ab6d6] rounded-full absolute top-1.5 left-0"></div>
-                <div className="w-3 h-3 bg-white border-2 border-[#8ab6d6] rounded-full absolute top-1.5 right-0"></div>
-                <div className="flex justify-between text-[10px] text-gray-400 font-semibold mt-2"><span>$0</span><span>$100.000+</span></div>
+                {(() => {
+                  const minVal = Number(filters.minPrice) || 0;
+                  const maxVal = filters.maxPrice !== '' ? Number(filters.maxPrice) : 100000;
+                  const minPercent = Math.min(100, Math.max(0, (minVal / 100000) * 100));
+                  const maxPercent = Math.max(0, Math.min(100, (maxVal / 100000) * 100));
+
+                  return (
+                      <div className="relative h-1 w-full bg-gray-200 rounded-full mb-4 mt-2">
+                        <div
+                            className="absolute h-full bg-[#8ab6d6] rounded-full"
+                            style={{ left: `${minPercent}%`, right: `${100 - maxPercent}%` }}
+                        ></div>
+                        <input
+                            type="range"
+                            min="0"
+                            max="100000"
+                            step="1000"
+                            value={minVal}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              if (val <= maxVal) handleFilterChange('minPrice', val.toString());
+                            }}
+                            className="absolute w-full -top-1.5 h-4 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-[#8ab6d6] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-[#8ab6d6] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:cursor-pointer"
+                        />
+                        <input
+                            type="range"
+                            min="0"
+                            max="100000"
+                            step="1000"
+                            value={maxVal}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              if (val >= minVal) handleFilterChange('maxPrice', val.toString());
+                            }}
+                            className="absolute w-full -top-1.5 h-4 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-[#8ab6d6] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-[#8ab6d6] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:cursor-pointer"
+                        />
+                      </div>
+                  );
+                })()}
+
+                <div className="flex justify-between text-[10px] text-gray-400 font-semibold mt-2">
+                  <span>$0</span>
+                  <span>$100.000+</span>
+                </div>
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <input value={filters.minPrice} onChange={(e) => handleFilterChange('minPrice', e.target.value)} placeholder="Min" className="w-full rounded-lg border border-gray-200 px-2 py-1 text-xs outline-none" />
-                  <input value={filters.maxPrice} onChange={(e) => handleFilterChange('maxPrice', e.target.value)} placeholder="Max" className="w-full rounded-lg border border-gray-200 px-2 py-1 text-xs outline-none" />
+                  <input
+                      type="number"
+                      min="0"
+                      value={filters.minPrice}
+                      onChange={(e) => handleFilterChange('minPrice', e.target.value)}
+                      placeholder="Min"
+                      className="w-full rounded-lg border border-gray-200 px-2 py-1 text-xs outline-none"
+                  />
+                  <input
+                      type="number"
+                      min="0"
+                      value={filters.maxPrice}
+                      onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+                      placeholder="Max"
+                      className="w-full rounded-lg border border-gray-200 px-2 py-1 text-xs outline-none"
+                  />
                 </div>
               </div>
             </div>
+
+            {/* SE ELIMINÓ LA SECCIÓN "Materia" Y SU <hr> */}
             <hr className="border-gray-100" />
-            <div>
-              <h4 className="text-sm font-bold text-gray-800 mb-4">Materia</h4>
-              <div className="grid grid-cols-2 gap-y-3 gap-x-2 text-sm text-gray-600">
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Matemáticas</label>
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Física</label>
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Programación</label>
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Química</label>
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Economía</label>
-                <label className="flex items-center gap-2 cursor-pointer hover:text-gray-800"><input type="checkbox" className="w-3.5 h-3.5 rounded border-gray-300 text-[#8ab6d6]" /> Estadística</label>
-              </div>
-              <button className="text-[#8ab6d6] text-xs font-semibold mt-4 flex items-center gap-1 hover:underline">Ver más <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" /></svg></button>
-            </div>
-            <hr className="border-gray-100" />
+
             <div>
               <h4 className="text-sm font-bold text-gray-800 mb-4">Categorías</h4>
               <div className="flex flex-col gap-3 text-sm text-gray-600">

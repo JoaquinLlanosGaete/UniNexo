@@ -99,7 +99,9 @@ const getServices = async (req, res, next) => {
     if (carrera) autorWhere.carrera = { [Op.iLike]: `%${carrera}%` };
     if (ratingMin) autorWhere.rating_avg = { [Op.gte]: ratingMin };
 
-    const order = [...featuredOrder];
+    const order = [];
+
+    // Lógica priorizando la selección del usuario
     if (sort === 'price_asc') {
       order.push(['precio_hora', 'ASC']);
     } else if (sort === 'price_desc') {
@@ -108,6 +110,8 @@ const getServices = async (req, res, next) => {
       order.push([{ model: Publicacion, as: 'publicacion' }, { model: User, as: 'autor' }, 'rating_avg', 'DESC']);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
     } else {
+      // Orden por defecto: Destacados primero + Fecha
+      order.push(...featuredOrder);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
     }
 

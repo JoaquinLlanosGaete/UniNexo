@@ -77,7 +77,18 @@ export const authApi = {
       },
       body: JSON.stringify(data),
     });
+    return parseApiResponse(response);
+  },
 
+  // 👇 AÑADE ESTE NUEVO MÉTODO 👇
+  async verifyEmail(token) {
+    const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token }),
+    });
     return parseApiResponse(response);
   },
 };

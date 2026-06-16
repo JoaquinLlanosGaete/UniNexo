@@ -50,8 +50,13 @@ export default function Register() {
         fecha_nacimiento: fechaNacimiento,
         institucion_id: Number(institucionId),
       });
+
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
+
+      // Alerta indicando que revise su correo real
+      alert('¡Registro exitoso! Hemos enviado un enlace de verificación a tu correo electrónico. Por favor, revísalo para verificar tu cuenta.');
+
       navigate('/profile');
     } catch (apiError) {
       setError(apiError.message || 'No fue posible crear la cuenta.');
@@ -61,118 +66,118 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#355872] p-4">
-      <form onSubmit={handleSubmit} className="bg-white rounded-[32px] shadow-2xl w-full max-w-[520px] p-10 flex flex-col gap-5">
-        <h1 className="text-2xl font-bold text-[#355872]">Crear cuenta</h1>
+      <div className="min-h-screen flex items-center justify-center bg-[#355872] p-4">
+        <form onSubmit={handleSubmit} className="bg-white rounded-[32px] shadow-2xl w-full max-w-[520px] p-10 flex flex-col gap-5">
+          <h1 className="text-2xl font-bold text-[#355872]">Crear cuenta</h1>
 
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Nombre completo
-          <input
-            type="text"
-            value={nombre}
-            onChange={(event) => setNombre(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-            placeholder="Nombre Apellido"
-          />
-        </label>
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Nombre completo
+            <input
+                type="text"
+                value={nombre}
+                onChange={(event) => setNombre(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+                placeholder="Nombre Apellido"
+            />
+          </label>
 
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Carrera
-          <select
-            value={carrera}
-            onChange={(event) => setCarrera(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Carrera
+            <select
+                value={carrera}
+                onChange={(event) => setCarrera(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+            >
+              <option value="">Selecciona una carrera</option>
+              {CAREER_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            País
+            <select
+                value={pais}
+                onChange={(event) => setPais(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+            >
+              <option value="">Selecciona un país</option>
+              {COUNTRY_OPTIONS.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Fecha de nacimiento
+            <input
+                type="date"
+                value={fechaNacimiento}
+                onChange={(event) => setFechaNacimiento(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Institución
+            <select
+                value={institucionId}
+                onChange={(event) => setInstitucionId(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+            >
+              <option value="">Selecciona una institución</option>
+              {INSTITUTION_OPTIONS.map((institution) => (
+                  <option key={institution.id} value={institution.id}>
+                    {institution.label}
+                  </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Email
+            <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+                placeholder="nombre@correo.edu"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
+            Contraseña
+            <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
+                placeholder="********"
+            />
+          </label>
+
+          {error && <p className="text-sm text-red-600">{error}</p>}
+
+          <button
+              type="submit"
+              disabled={loading}
+              className="bg-[#355872] text-white rounded-xl py-2.5 font-semibold hover:bg-[#2a465c] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <option value="">Selecciona una carrera</option>
-            {CAREER_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
+            {loading ? 'Creando cuenta...' : 'Registrarse'}
+          </button>
 
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          País
-          <select
-          value={pais}
-          onChange={(event) => setPais(event.target.value)}
-          className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-        >
-            <option value="">Selecciona un país</option>
-            {COUNTRY_OPTIONS.map((country) => (
-              <option key={country} value={country}>
-                {country}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Fecha de nacimiento
-          <input
-            type="date"
-            value={fechaNacimiento}
-            onChange={(event) => setFechaNacimiento(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-          />
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Institución
-          <select
-            value={institucionId}
-            onChange={(event) => setInstitucionId(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-          >
-            <option value="">Selecciona una institución</option>
-            {INSTITUTION_OPTIONS.map((institution) => (
-              <option key={institution.id} value={institution.id}>
-                {institution.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-            placeholder="nombre@correo.edu"
-          />
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Contraseña
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-            placeholder="********"
-          />
-        </label>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="bg-[#355872] text-white rounded-xl py-2.5 font-semibold hover:bg-[#2a465c] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? 'Creando cuenta...' : 'Registrarse'}
-        </button>
-
-        <p className="text-sm text-center text-gray-500">
-          ¿Ya tienes cuenta?{' '}
-          <Link to="/login" className="text-[#355872] font-semibold hover:underline">
-            Inicia sesión
-          </Link>
-        </p>
-      </form>
-    </div>
+          <p className="text-sm text-center text-gray-500">
+            ¿Ya tienes cuenta?{' '}
+            <Link to="/login" className="text-[#355872] font-semibold hover:underline">
+              Inicia sesión
+            </Link>
+          </p>
+        </form>
+      </div>
   );
 }

@@ -132,13 +132,16 @@ const getProducts = async (req, res, next) => {
     }
 
     const order = [];
-    const featuredOrder = buildFeaturedOrder(sequelize);
-    order.push(...featuredOrder);
+
+    // Ahora el orden depende 100% de la selección del usuario
     if (sort === 'price_asc') {
       order.push(['precio', 'ASC']);
     } else if (sort === 'price_desc') {
       order.push(['precio', 'DESC']);
     } else {
+      // Si no es por precio, aplicamos el orden por defecto (Destacados + Recientes)
+      const featuredOrder = buildFeaturedOrder(sequelize);
+      order.push(...featuredOrder);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
     }
 

@@ -15,6 +15,7 @@ import PublishService from './pages/PublishService';
 import PublishProduct from './pages/PublishProduct';
 import Messages from './pages/Messages';
 import Admin from './pages/Admin';
+import VerifyEmail from './pages/VerifyEmail';
 
 // 1. Agregamos las rutas de edición al validador de sesión
 const SESSION_CHECK_ROUTES = ['/saved', '/publish-service', '/publish-product', '/edit-service', '/edit-product', '/messages', '/profile', '/admin', '/users'];
@@ -123,7 +124,7 @@ function App() {
 
           <Route path="/login" element={<Loginv1 />} />
           <Route path="/register" element={<Register />} />
-
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/services" element={<Services />} />
           <Route path="/services/:id" element={<ServiceDetails />} />
 

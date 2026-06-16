@@ -9,7 +9,7 @@ export default function Marketplace() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [productos, setProductos] = useState([]);
-  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const search = searchParams.get('q') || '';
 
   // Eliminamos 'materia' del estado de filtros
   const [filters, setFilters] = useState({
@@ -25,10 +25,6 @@ export default function Marketplace() {
 
   // 1. Obtener al usuario autenticado actual
   const currentUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user')) : null;
-
-  useEffect(() => {
-    setSearch(searchParams.get('q') || '');
-  }, [searchParams]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -56,11 +52,10 @@ export default function Marketplace() {
   };
 
   const handleResetFilters = () => {
-    setSearch('');
     if (searchParams.has('q')) {
       navigate('/marketplace');
     }
-    // Eliminamos 'materia' del reseteo de filtros
+
     setFilters({
       categoria: '',
       estado_articulo: '',

@@ -1,134 +1,126 @@
+import './Home.css';
 import logoUniversitario from '../assets/100years.png';
 import edificioUni from '../assets/casaCentral.png';
-import personaHero from '../assets/personas.png';
+import personaHero from '../assets/Personas.png';
 import flechaNegra from '../assets/flecha.png';
-import iconoCorreo from '../assets/correo.png'; 
+import iconoCorreo from '../assets/correo.png';
 import { useNavigate } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 
+const tutores = [
+  { id: 1, iniciales: "CM", nombre: "Carlos M.", rating: "5.0", materia: "Calculo" },
+  { id: 2, iniciales: "LR", nombre: "Lucía R.",  rating: "4.9", materia: "Programación" },
+  { id: 3, iniciales: "AG", nombre: "Ana G.",    rating: "4.9", materia: "Fisica" },
+  { id: 4, iniciales: "JV", nombre: "José V.",   rating: "4.8", materia: "Química" },
+  { id: 5, iniciales: "MP", nombre: "María P.",  rating: "4.8", materia: "Estadistica" },
+];
+
+const materias = [
+  "Calculo", "Programación", "Fisica", "Química", "Estadística", "Inglés", "Termodinámica",
+  "Álgebra", "Historia", "Geometría", "Biología", "Algoritmos", "Economía", "Contabilidad",
+];
+
 function Home() {
-
-  const tutores = [
-    { id: 1, iniciales: "CM", nombre: "Carlos M.", rating: "5.0", materia: "Calculo" },
-    { id: 2, iniciales: "LR", nombre: "Lucía R.", rating: "4.9", materia: "Programación" },
-    { id: 3, iniciales: "AG", nombre: "Ana G.", rating: "4.9", materia: "Fisica" },
-    { id: 4, iniciales: "JV", nombre: "José V.", rating: "4.8", materia: "Química" },
-    { id: 5, iniciales: "MP", nombre: "María P.", rating: "4.8", materia: "Estadistica" },
-  ];
-
-  const materias = [
-    "Calculo", "Programación", "Fisica", "Química", "Estadística", "Inglés", "Termodinámica",
-    "Álgebra", "Historia", "Geometría", "Biología", "Algoritmos", "Economía", "Contabilidad"
-  ];
-
   const navigate = useNavigate();
-
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
   const goPublishService = () => navigate(token ? '/publish-service' : '/login');
   const goPublishProduct = () => navigate(token ? '/publish-product' : '/login');
 
   return (
-    <div className="min-h-screen bg-white font-sans text-gray-800">
+    <div className="home-wrapper">
 
       {/* NAVBAR */}
       <AppHeader showSearch={true} current="home" sticky={true} />
 
-      {/* HERO SECTION */}
-      <header className="min-h-[550px] w-full flex flex-col lg:flex-row bg-white relative overflow-hidden">
-        <div className="w-full lg:w-[45%] h-full flex flex-col justify-center px-6 sm:px-10 lg:pl-32 lg:pr-10 py-14 lg:py-0 bg-white relative z-20">
-          <h2 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-black mb-6 tracking-tight relative z-40">
-            ¡Bienvenido!
-          </h2>
-          <p className="text-base sm:text-lg lg:text-xl text-gray-500 mb-10 leading-tight max-w-[450px]">
+      {/* HERO */}
+      <header className="hero">
+        <div className="hero__content">
+          <h2 className="hero__title">¡Bienvenido!</h2>
+          <p className="hero__subtitle">
             Aprende con un tutor o encuentra el ítem académico que buscas a un par de clicks.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-8 mb-8">
-            <div className="flex flex-col items-center">
-              <button onClick={() => navigate('/services')} className="bg-[#355872] text-white w-[220px] py-3 rounded-2xl text-lg sm:text-xl font-bold hover:bg-[#2c475d] transition-colors shadow-md">
+          <div className="hero__actions">
+            <div className="hero__action-group">
+              <button className="hero__btn-primary" onClick={() => navigate('/services')}>
                 Busco un tutor
               </button>
-              <button onClick={goPublishService} className="flex items-center justify-center gap-2 mt-5 text-base sm:text-[20px] font-medium text-black hover:underline">
-                Quiero trabajar <img src={flechaNegra} alt="flecha" className="w-5 h-5" />
+              <button className="hero__btn-secondary" onClick={goPublishService}>
+                Quiero trabajar <img src={flechaNegra} alt="flecha" />
               </button>
             </div>
 
-            <div className="flex flex-col items-center">
-              <button onClick={() => navigate('/marketplace')} className="bg-[#355872] text-white w-[220px] py-3 rounded-2xl text-lg sm:text-xl font-bold hover:bg-[#2c475d] transition-colors shadow-md">
+            <div className="hero__action-group">
+              <button className="hero__btn-primary" onClick={() => navigate('/marketplace')}>
                 Busco un producto
               </button>
-              <button onClick={goPublishProduct} className="flex items-center justify-center gap-2 mt-5 text-base sm:text-[20px] font-medium text-black hover:underline">
-                Quiero vender <img src={flechaNegra} alt="flecha" className="w-5 h-5" />
+              <button className="hero__btn-secondary" onClick={goPublishProduct}>
+                Quiero vender <img src={flechaNegra} alt="flecha" />
               </button>
             </div>
           </div>
         </div>
 
-        <div className="w-full lg:w-[55%] min-h-[280px] lg:h-full relative overflow-hidden">
-          <img src={edificioUni} className="absolute top-0 left-0 right-0 -bottom-[25px] h-[calc(100%+25px)] w-full object-cover object-bottom z-0" alt="Universidad" />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/20 to-transparent z-10"></div>
+        <div className="hero__image-wrapper">
+          <img src={edificioUni} className="hero__image-building" alt="Universidad" />
+          <div className="hero__image-overlay" />
         </div>
 
-        <div className="absolute left-[0%] bottom-0 h-full w-full lg:w-[75%] z-30 pointer-events-none">
-          <img src={personaHero} className="w-full h-full object-cover object-center opacity-[0.07]" alt="Estudiantes" />
+        <div className="hero__people-overlay">
+          <img src={personaHero} alt="Estudiantes" />
         </div>
       </header>
 
       {/* STATS BAR */}
-      <div className="bg-[#e9f5ff] py-8 flex flex-col md:flex-row gap-6 md:gap-0 justify-between text-[15px] px-6 sm:px-10 lg:px-24 border-b border-gray-200 mt-0 shadow-[inset_0_15px_15px_-2.5px_rgba(0,0,0,0.25)]">
-        <p className="text-gray-600">Cientos de <span className="font-bold text-[#355872]">freelancers</span><br /><span className="font-bold text-center block">activos</span></p>
-        <p className="text-gray-600">Aprende la <span className="font-bold text-[#355872]">materia</span><br /><span className="font-bold block">que mas te cuesta</span></p>
-        <p className="text-gray-600">Respaldado por <span className="font-bold text-[#355872]">tu</span><br /><span className="font-bold block">universidad</span></p>
-        <p className="text-gray-600">Encuentra el item academico que<br />buscas en <span className="font-bold text-[#355872]">un mercado estudiantil</span></p>
+      <div className="stats-bar">
+        <p>Cientos de <span>freelancers</span><br /><span>activos</span></p>
+        <p>Aprende la <span>materia</span><br /><span>que mas te cuesta</span></p>
+        <p>Respaldado por <span>tu</span><br /><span>universidad</span></p>
+        <p>Encuentra el item academico que<br />buscas en <span>un mercado estudiantil</span></p>
       </div>
 
-      {/* SECCIÓN TUTORES */}
-      <section className="py-16 px-6 sm:px-10 lg:px-24 bg-[#fcfdfa]">
-        <h3 className="text-3xl font-bold mb-1 text-black">¿Necesitas un tutor?</h3>
-        <p className="text-gray-400 text-lg mb-10">Tutores mas populares</p>
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col lg:flex-row gap-6 flex-1 overflow-x-hidden py-3">
+      {/* TUTORES */}
+      <section className="tutores-section">
+        <h3 className="tutores-section__title">¿Necesitas un tutor?</h3>
+        <p className="tutores-section__subtitle">Tutores mas populares</p>
+
+        <div className="tutores-section__row">
+          <div className="tutores-section__list">
             {tutores.map(t => (
-              <div key={t.id} className="min-w-[200px] flex-1 bg-[#7AAACE] rounded-[20px] p-8 flex flex-col items-center text-white shadow-md transition-transform hover:-translate-y-2 hover:shadow-xl">
-                <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center text-[#7AAACE] text-2xl font-bold mb-5 shadow-inner">{t.iniciales}</div>
-                <p className="text-base font-semibold mb-2">{t.nombre}</p>
-                <div className="text-yellow-400 text-lg mb-1">★★★★★</div>
-                <p className="font-bold text-3xl mb-1">{t.rating}</p>
-                <p className="text-sm opacity-90">{t.materia}</p>
+              <div key={t.id} className="tutor-card">
+                <div className="tutor-card__avatar">{t.iniciales}</div>
+                <p className="tutor-card__name">{t.nombre}</p>
+                <div className="tutor-card__stars">★★★★★</div>
+                <p className="tutor-card__rating">{t.rating}</p>
+                <p className="tutor-card__materia">{t.materia}</p>
               </div>
             ))}
           </div>
-          <button className="text-2xl text-gray-400 hover:text-[#355872] transition-colors px-2">❯</button>
+          <button className="tutores-section__next-btn">❯</button>
         </div>
       </section>
 
-      {/* SECCIÓN MATERIAS */}
-      <section className="pb-20 px-6 sm:px-10 lg:px-24 bg-[#fcfdfa]">
-        <h3 className="text-xl font-bold text-gray-600 mb-8">Materias mas populares</h3>
-        <div className="flex flex-wrap gap-3">
+      {/* MATERIAS */}
+      <section className="materias-section">
+        <h3 className="materias-section__title">Materias mas populares</h3>
+        <div className="materias-section__list">
           {materias.map(m => (
-            <button key={m} className="px-8 py-2 rounded-full border border-gray-400 text-gray-700 hover:bg-[#355872] hover:text-white transition-all text-sm font-medium bg-white shadow-sm">{m}</button>
+            <button key={m} className="materia-btn">{m}</button>
           ))}
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#355872] text-white py-10 px-6 sm:px-10 lg:px-24 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-        <div className="flex items-center">
-          <img 
-            src={logoUniversitario} 
-            className="h-24 w-auto object-contain brightness-0 invert opacity-90" 
-            alt="Logo Universitario" 
-          />
+      <footer className="home-footer">
+        <div className="home-footer__logo">
+          <img src={logoUniversitario} alt="Logo Universitario" />
         </div>
-
-        <div className="flex flex-col gap-2">
-          {/* AJUSTE: 'text-base' para agrandar ligeramente "Contacto:" */}
-          <p className="text-base text-gray-300 font-medium opacity-80">Contacto:</p>
-          <div className="flex items-center gap-3">
-            <img src={iconoCorreo} alt="Email" className="h-4 w-auto" />
-            {/* AJUSTE: 'text-lg' para reducir el tamaño del correo */}
-            <p className="text-lg tracking-tight">contacto@uninexo.cl</p>
+        <div className="home-footer__contact">
+          <p className="home-footer__contact-label">Contacto:</p>
+          <div className="home-footer__contact-row">
+            <img src={iconoCorreo} alt="Email" />
+            <p>contacto@uninexo.cl</p>
           </div>
         </div>
       </footer>

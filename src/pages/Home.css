@@ -1,0 +1,519 @@
+/* =============================================
+   HOME PAGE
+   ============================================= */
+
+.home-wrapper {
+  min-height: 100vh;
+  background-color: #ffffff;
+  font-family: sans-serif;
+  color: #1f2937;
+}
+
+/* =============================================
+   HERO
+   ============================================= */
+
+.hero {
+  min-height: 550px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f7f8f0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 15px 15px -5px rgb(175 175 175 / 0.4);
+}
+
+.hero__content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 80px 24px 40px 24px;
+  background-color: #f7f8f0;
+  position: relative;
+  z-index: 20;
+}
+
+.hero__title {
+  font-weight: 300;
+  color: #000000;
+  margin-bottom: 10px;
+  letter-spacing: -0.025em;
+  position: relative;
+  z-index: 40;
+}
+
+.hero__subtitle {
+  font-size: 1.4rem;
+  color: #282828;
+  margin-bottom: 40px;
+  font-weight: 300;
+  line-height: 1.25;
+  max-width: 500px;
+}
+
+.hero__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-bottom: 5px;
+}
+
+.hero__action-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero__btn-primary {
+  background-color: #657d8e;
+  color: #f7f8f0;
+  width: 200px;
+  padding: 12px 0;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.05);
+  transition: background-color 0.2s;
+}
+
+.hero__btn-primary:hover {
+  background-color: #537791;
+}
+
+.hero__btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #000000;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: text-decoration 0.2s;
+}
+
+.hero__btn-secondary:hover {
+  text-decoration: underline;
+}
+
+.hero__btn-secondary img {
+  width: 20px;
+  height: 20px;
+}
+
+.hero__image-wrapper {
+  width: 100%;
+  min-height: 280px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero__image-building {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  bottom: -25px;
+  height: calc(100% + 80px);
+  width: 100%;
+  object-fit: cover;
+  object-position: bottom;
+  z-index: 0;
+}
+
+.hero__image-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(247 248 240), rgb(0 0 0 / 0.1), transparent);
+  z-index: 10;
+}
+
+.hero__people-overlay {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  width: 100%;
+  z-index: 30;
+  opacity: 70%;
+  pointer-events: none;
+}
+
+.hero__people-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* STATS BAR */
+.stats-bar {
+  background-color: rgb(122 170 206 / 0.1);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  justify-content: space-between;
+  font-size: 0.9375rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.stats-bar p {
+  color: #4b5563;
+  text-align: center;
+}
+
+.stats-bar span {
+  font-weight: 700;
+  color: #355872;
+}
+
+/* =============================================
+   TUTORES
+   ============================================= */
+
+.tutores-section {
+  padding: 64px 24px;
+  background-color: #fcfdfa;
+}
+
+.tutores-section__title {
+  margin-left: 12px;
+  font-size: 1.7rem;
+  font-weight: 500;
+  margin-bottom: 4px;
+  color: #000000;
+}
+
+.tutores-section__subtitle {
+  margin-left: 12px;
+  color: #9ca3af;
+  font-size: 1.2rem;
+  margin-bottom: 30px;
+}
+
+.tutores-section__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tutores-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+  overflow-x: clip;
+  padding: 12px 10px;
+}
+
+.tutor-card {
+  min-width: 200px;
+  flex: 1;
+  background-color: #7aaace;
+  border-radius: 16px;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+  margin: 1px 10px 20px 10px;
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.19);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.tutor-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+}
+
+.tutor-card__avatar {
+  width: 96px;
+  height: 96px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7AAACE;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.05);
+}
+
+.tutor-card__name {
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.tutor-card__stars {
+  color: #ffc545;
+  font-size: 2rem;
+}
+
+.tutor-card__rating {
+  font-weight: 400;
+  font-size: 1.5rem;
+}
+
+.tutor-card__materia {
+  font-size: 1rem;
+  opacity: 0.8;
+}
+
+.tutores-section__next-btn {
+  font-size: 1.5rem;
+  color: #9ca3af;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 8px;
+  transition: color 0.2s;
+}
+
+.tutores-section__next-btn:hover {
+  color: #355872;
+}
+
+/* =============================================
+   MATERIAS
+   ============================================= */
+
+.materias-section {
+  padding-bottom: 60px;
+  padding-left: 24px;
+  padding-right: 24px;
+  background-color: #fcfdfa;
+}
+
+.materias-section__title {
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #4b5563;
+  margin-bottom: 26px;
+}
+
+.materias-section__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.materia-btn {
+  padding: 10px 32px;
+  border-radius: 9999px;
+  border: 1px solid #9ca3af;
+  color: #374151;
+  font-size: 0.9rem;
+  font-weight: 500;
+  background-color: #ffffff;
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.05);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.materia-btn:hover {
+  background-color: #355872;
+  color: #ffffff;
+}
+
+/* =============================================
+   FOOTER
+   ============================================= */
+
+.home-footer {
+  background-color: #355872;
+  color: #ffffff;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.home-footer__logo img {
+  height: 90px;
+  width: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.home-footer__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-footer__contact-label {
+  font-size: 0.9rem;
+  color: #ffffff;
+  font-weight: 300;
+  opacity: 1;
+}
+
+.home-footer__contact-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-footer__contact-row img {
+  height: 14px;
+  width: auto;
+}
+
+.home-footer__contact-row p {
+  font-size: 0.8rem;
+}
+
+/* =============================================
+   RESPONSIVE — tablet / desktop
+   ============================================= */
+
+@media (min-width: 640px) {
+  .hero__title       { font-size: 3rem; }
+  .hero__subtitle    {
+    font-size: 1.4rem;
+    font-weight: 300;
+  }
+  .hero__actions     { flex-direction: row; }
+  .hero__btn-primary { font-size: 1rem; }
+  .hero__btn-secondary { font-size: 1rem; }
+  .stats-bar         { padding-left: 40px; padding-right: 40px; }
+  .tutores-section   { padding-left: 40px; padding-right: 40px; }
+  .materias-section  { padding-left: 40px; padding-right: 40px; }
+  .home-footer       { padding-left: 40px; padding-right: 40px; }
+}
+
+@media (min-width: 1024px) {
+  .hero              { flex-direction: row; }
+  .hero__content {
+    width: 45%;
+    padding: 0 40px 0 128px;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .hero__title       { font-size: 4.5rem; }
+  .hero__image-wrapper { width: 55%; }
+  .hero__people-overlay { width: 75%; }
+  .stats-bar {
+    flex-direction: row;
+    padding-left: 96px;
+    padding-right: 96px;
+    gap: 0;
+    align-items: center;
+  }
+  .tutores-section   { padding-left: 96px; padding-right: 96px; }
+  .tutores-section__list { flex-direction: row; }
+  .materias-section  { padding-left: 96px; padding-right: 96px; }
+  .home-footer       { flex-direction: row; justify-content: space-between; align-items: center; padding-left: 96px; padding-right: 96px; gap: 32px; }
+}
+
+/* =============================================
+   ANIMACIONES DE ENTRADA
+   ============================================= */
+
+@keyframes fadeInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Título entra desde la izquierda */
+.hero__title {
+  animation: fadeInLeft 0.7s ease both;
+  animation-delay: 0.1s;
+}
+
+/* Subtítulo entra desde la izquierda con pequeño retraso */
+.hero__subtitle {
+  animation: fadeInLeft 0.7s ease both;
+  animation-delay: 0.3s;
+}
+
+/* Botones suben desde abajo */
+.hero__actions {
+  animation: fadeInUp 0.7s ease both;
+  animation-delay: 0.5s;
+}
+
+/* Edificio entra desde la derecha */
+.hero__image-wrapper {
+  animation: fadeInRight 0.9s ease both;
+  animation-delay: 0.2s;
+}
+
+/* Personas aparecen con fade suave */
+.hero__people-overlay {
+  animation: fadeIn 1.2s ease both;
+  animation-delay: 0.6s;
+}
+
+/* Stats bar sube desde abajo */
+.stats-bar {
+  animation: fadeInDown 0.7s ease both;
+  animation-delay: 0.8s;
+}
+
+/* Sección tutores */
+.tutores-section {
+  animation: fadeInUp 0.8s ease both;
+  animation-delay: 1s;
+}
+
+.materias-section {
+  animation: fadeInUp 0.8s ease both;
+  animation-delay: 1.1s;
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+    box-shadow: none;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    box-shadow: inset 0 15px 15px -2.5px rgb(175 175 175 / 0.4);
+  }
+}

@@ -10,7 +10,7 @@ export default function Services() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [servicios, setServicios] = useState([]);
-  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const search = searchParams.get('q') || '';
   const [filters, setFilters] = useState({
     materia: '',
     minPrice: '',
@@ -24,10 +24,6 @@ export default function Services() {
 
   // 1. Obtener al usuario autenticado actual desde el almacenamiento local
   const currentUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user')) : null;
-
-  useEffect(() => {
-    setSearch(searchParams.get('q') || '');
-  }, [searchParams]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -55,10 +51,10 @@ export default function Services() {
   };
 
   const handleResetFilters = () => {
-    setSearch('');
     if (searchParams.has('q')) {
       navigate('/services');
     }
+
     setFilters({
       materia: '',
       minPrice: '',

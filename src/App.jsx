@@ -115,30 +115,30 @@ function SessionGuard() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <SessionGuard />
-      <Routes>
-        <Route path="/" element={<Homev1 />} />
+      <BrowserRouter>
+        <SessionGuard />
+        <Routes>
+          <Route path="/" element={<Homev1 />} />
 
-        <Route path="/login" element={<Loginv1 />} />
-        <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Loginv1 />} />
+          <Route path="/register" element={<Register />} />
 
-        <Route path="/services" element={<Services />} />
-        <Route path="/services/:id" element={<ServiceDetails />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/services/:id" element={<ServiceDetails />} />
 
-        <Route path="/marketplace" element={<Marketplace />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
 
-        <Route path="/saved" element={<RequireAuth><Saved /></RequireAuth>} />
-        <Route path="/publish-service" element={<RequireAuth><PublishService /></RequireAuth>} />
-        <Route path="/publish-product" element={<RequireAuth><PublishProduct /></RequireAuth>} />
-        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+          <Route path="/saved" element={<RequireAuth><Saved /></RequireAuth>} />
+          <Route path="/publish-service" element={<RequireAuth><PublishService /></RequireAuth>} />
+          <Route path="/publish-product" element={<RequireAuth><PublishProduct /></RequireAuth>} />
+          <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
 
-        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
-        <Route path="/users/:id" element={<RequireAuth><Profile /></RequireAuth>} />
-        <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="/users/:id" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
+        </Routes>
+      </BrowserRouter>
   );
 }
 

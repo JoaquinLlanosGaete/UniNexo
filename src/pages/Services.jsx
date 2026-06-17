@@ -5,7 +5,6 @@ import AppHeader from '../components/AppHeader';
 import './Services.css';
 
 const DEFAULT_SERVICE_IMAGE = 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1000&auto=format&fit=crop';
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=1000&auto=format&fit=crop';
 
 export default function Services() {
   const navigate = useNavigate();
@@ -273,9 +272,34 @@ export default function Services() {
                           </div>
 
                           <div className="service-card__body">
+
+                            {/* AQUÍ SE INTEGRA EL CAMBIO DE LA FOTO DEL PERFIL */}
                             <div className="service-card__avatar-wrapper">
-                              <img src={DEFAULT_AVATAR} alt={author.nombre || 'Tutor'} className="service-card__avatar" />
+                              {author.foto_perfil ? (
+                                  <img
+                                      src={author.foto_perfil}
+                                      alt={author.nombre || 'Tutor'}
+                                      className="service-card__avatar"
+                                      style={{ objectFit: 'cover' }}
+                                  />
+                              ) : (
+                                  <div
+                                      className="service-card__avatar"
+                                      style={{
+                                        backgroundColor: '#355872',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        color: 'white',
+                                        fontWeight: 'bold',
+                                        fontSize: '14px'
+                                      }}
+                                  >
+                                    {author.nombre ? author.nombre.slice(0, 2).toUpperCase() : 'NA'}
+                                  </div>
+                              )}
                             </div>
+
                             <div className="service-card__avatar-spacer" />
                             <p className="service-card__author-name">{author.nombre || 'Tutor anónimo'}</p>
                             <p className="service-card__author-career">{author.carrera || 'Freelance'}</p>

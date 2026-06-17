@@ -342,6 +342,8 @@ export const reviewsApi = {
   },
 };
 
+// ... Todo el código previo de api.js se mantiene igual
+
 export const adminApi = {
   async listUsers(token) {
     const response = await fetch(`${API_BASE_URL}/admin/users`, {
@@ -358,6 +360,28 @@ export const adminApi = {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ estado_usuario }),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Editar un usuario
+  async updateUser(id, data, token) {
+    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Eliminar un usuario
+  async deleteUser(id, token) {
+    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
     return parseApiResponse(response);
   },
@@ -389,6 +413,15 @@ export const adminApi = {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
+    });
+    return parseApiResponse(response);
+  },
+
+  // NUEVO: Eliminar publicación
+  async deletePublication(id, token) {
+    const response = await fetch(`${API_BASE_URL}/admin/publications/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
     return parseApiResponse(response);
   },

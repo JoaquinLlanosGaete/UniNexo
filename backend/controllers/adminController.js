@@ -49,23 +49,62 @@ const updateUserStatus = async (req, res, next) => {
 
     if (estado_usuario === 'bloqueado') {
       await Publicacion.update(
-        {
-          estado: 'inactiva',
-          es_destacada: false,
-          destacada_hasta: null,
-        },
-        {
-          where: {
-            usuario_id: user.id,
-            estado: 'activa',
+          {
+            estado: 'inactiva',
+            es_destacada: false,
+            destacada_hasta: null,
           },
-        }
+          {
+            where: {
+              usuario_id: user.id,
+              estado: 'activa',
+            },
+          }
       );
     }
 
     await logAction(req.user.id, 'admin_update_user_status', { target_user_id: user.id, estado_usuario });
 
     res.json({ message: 'User status updated', user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// NUEVO: Editar perfil de usuario
+const updateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { nombre, email, rol } = req.body;
+
+    const user = await User.findByPk(id, { attributes: { exclude: ['password_hash'] } });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    await user.update({ nombre, email, rol });
+    await logAction(req.user.id, 'admin_update_user_profile', { target_user_id: user.id, updates: { nombre, email, rol } });
+
+    res.json({ message: 'User updated successfully', user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// NUEVO: Eliminar un usuario
+const deleteUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findByPk(id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    await user.destroy();
+    await logAction(req.user.id, 'admin_delete_user', { target_user_id: id });
+
+    res.json({ message: 'User deleted successfully' });
   } catch (error) {
     next(error);
   }
@@ -84,6 +123,25 @@ const getPublications = async (req, res, next) => {
     });
 
     res.json({ publications });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// NUEVO: Eliminar una publicación
+const deletePublication = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const publication = await Publicacion.findByPk(id);
+    if (!publication) {
+      return res.status(404).json({ message: 'Publication not found' });
+    }
+
+    await publication.destroy();
+    await logAction(req.user.id, 'admin_delete_publication', { publication_id: id });
+
+    res.json({ message: 'Publication deleted successfully' });
   } catch (error) {
     next(error);
   }
@@ -222,7 +280,10 @@ const updatePublicationFeatured = async (req, res, next) => {
 module.exports = {
   getUsers,
   updateUserStatus,
+  updateUser,          // Añadido
+  deleteUser,          // Añadido
   getPublications,
+  deletePublication,   // Añadido
   getReports,
   getReportById,
   updatePublicationStatus,

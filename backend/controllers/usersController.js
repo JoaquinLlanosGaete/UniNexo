@@ -1,4 +1,4 @@
-const { User, Publicacion, ServicioFreelance, ProductoMarketplace, Calificacion, ImagenPublicacion } = require('../models');
+const { User, Publicacion, ServicioFreelance, ProductoMarketplace, Calificacion, ImagenPublicacion, EmailVerificado } = require('../models');
 
 const getUserById = async (req, res, next) => {
   try {
@@ -13,7 +13,17 @@ const getUserById = async (req, res, next) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ user });
+    const userData = user.toJSON();
+
+    // Buscamos en la tabla EmailVerificado si existe un registro para este usuario
+    const verificacion = await EmailVerificado.findOne({
+      where: { usuario_id: user.id }
+    });
+
+    // AHORA SÍ: Evaluamos si existe el registro Y además si la columna 'verificado' es true
+    userData.emailVerified = verificacion ? verificacion.verificado === true : false;
+
+    res.json({ user: userData });
   } catch (error) {
     next(error);
   }

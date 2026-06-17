@@ -1,9 +1,9 @@
 import './Home.css';
-import logoUniversitario from '../assets/100years.png';
-import edificioUni from '../assets/casaCentral.png';
-import personaHero from '../assets/Personas.png';
-import flechaNegra from '../assets/flecha.png';
-import iconoCorreo from '../assets/correo.png';
+const logoUniversitario = '/100years.webp';
+const edificioUni = '/casaCentral.webp';
+const personaHero = '/Personas.webp';
+const flechaNegra = '/flecha.webp';
+const iconoCorreo = '/correo.webp';
 import { useNavigate } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 
@@ -74,10 +74,12 @@ function Home() {
 
       {/* STATS BAR */}
       <div className="stats-bar">
-        <p>Cientos de <span>freelancers</span><br /><span>activos</span></p>
-        <p>Aprende la <span>materia</span><br /><span>que mas te cuesta</span></p>
-        <p>Respaldado por <span>tu</span><br /><span>universidad</span></p>
-        <p>Encuentra el item academico que<br />buscas en <span>un mercado estudiantil</span></p>
+        <div className="stats-bar__content">
+          <p>Cientos de <span>freelancers</span><br /><span>activos</span></p>
+          <p>Aprende la <span>materia</span><br /><span>que mas te cuesta</span></p>
+          <p>Respaldado por <span>tu</span><br /><span>universidad</span></p>
+          <p>Encuentra el item academico que<br />buscas en <span>un mercado estudiantil</span></p>
+        </div>
       </div>
 
       {/* TUTORES */}

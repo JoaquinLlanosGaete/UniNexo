@@ -69,6 +69,16 @@ function RequireAuth({ children }) {
   return allowed ? children : null;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
 function SessionGuard() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -117,6 +127,7 @@ function App() {
   return (
       <BrowserRouter>
         <SessionGuard />
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<Homev1 />} />
 

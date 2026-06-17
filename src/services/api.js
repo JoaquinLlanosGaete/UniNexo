@@ -98,19 +98,20 @@ export const usersApi = {
     const response = await fetch(`${API_BASE_URL}/users/${id}`);
     return parseApiResponse(response);
   },
-
   async getPublications(id) {
     const response = await fetch(`${API_BASE_URL}/users/${id}/publications`);
     return parseApiResponse(response);
   },
-
   async getReviews(id) {
     const response = await fetch(`${API_BASE_URL}/users/${id}/reviews`);
     return parseApiResponse(response);
   },
-
   async getActivity(id) {
     const response = await fetch(`${API_BASE_URL}/users/${id}/activity`);
+    return parseApiResponse(response);
+  },
+  async getTopTutors() {
+    const response = await fetch(`${API_BASE_URL}/users/top`);
     return parseApiResponse(response);
   },
 };

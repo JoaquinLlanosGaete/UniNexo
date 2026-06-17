@@ -1,4 +1,5 @@
 const { User, Publicacion, ServicioFreelance, ProductoMarketplace, Calificacion, ImagenPublicacion, EmailVerificado } = require('../models');
+const { Op } = require('sequelize'); // <-- IMPORTANTE: Agregar esta línea
 
 const getUserById = async (req, res, next) => {
   try {
@@ -15,12 +16,11 @@ const getUserById = async (req, res, next) => {
 
     const userData = user.toJSON();
 
-    // Buscamos en la tabla EmailVerificado si existe un registro para este usuario
+    // Verificamos si el correo está confirmado
     const verificacion = await EmailVerificado.findOne({
       where: { usuario_id: user.id }
     });
 
-    // AHORA SÍ: Evaluamos si existe el registro Y además si la columna 'verificado' es true
     userData.emailVerified = verificacion ? verificacion.verificado === true : false;
 
     res.json({ user: userData });
@@ -104,9 +104,30 @@ const getUserReviews = async (req, res, next) => {
   }
 };
 
+const getTopTutors = async (req, res, next) => {
+  try {
+    const tutors = await User.findAll({
+      attributes: ['id', 'nombre', 'foto_perfil', 'rating_avg', 'carrera'],
+      where: {
+        estado_usuario: 'activo',
+        rating_avg: {
+          [Op.gt]: 0 // <-- FILTRO: Solo trae usuarios con calificación mayor a 0
+        }
+      },
+      order: [['rating_avg', 'DESC']],
+      limit: 5
+    });
+
+    res.json({ tutors });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getUserById,
   getUserPublications,
   getUserReviews,
   getUserActivity,
+  getTopTutors,
 };

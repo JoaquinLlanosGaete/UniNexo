@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import logoUniversitario from '../assets/logoPucv.png';
+import logoUniversitario from '/logoPucv.webp';
 import { authApi } from '../services/api';
 
 function Login() {

@@ -1,0 +1,400 @@
+.navbar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  transition: transform 0.3s ease;
+}
+
+.navbar--hidden {
+  transform: translateY(-100%);
+}
+
+.navbar--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+/* ── Logo ── */
+
+.navbar__logo {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  flex-shrink: 0;
+}
+
+.navbar__logo-text {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #355872;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.navbar__logo-text span { color: #7AAACE; }
+
+/* ── Panel: contiene las 3 zonas en fila ── */
+
+.navbar__panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px 16px;
+  background-color: #355872;
+  min-height: 56px;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* ── ZONA 1: Buscador ── */
+
+.navbar__search {
+  width: 100%;
+  min-width: 0;
+}
+
+.navbar__search-box {
+  display: flex;
+  background-color: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+}
+
+.navbar__search-input {
+  padding: 8px 14px;
+  width: 100%;
+  font-size: 0.8rem;
+  color: #355872;
+  outline: none;
+  border: none;
+  min-width: 0;
+}
+
+.navbar__search-input::placeholder { color: #9ca3af; }
+
+.navbar__search-btn {
+  background-color: #7AAACE;
+  padding: 8px 14px;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+.navbar__search-btn:hover { background-color: #6ba9d4; }
+.navbar__search-btn svg   { width: 17px; height: 17px; }
+
+/* ── ZONA 2: Links ── */
+
+.navbar__links {
+  display: none;
+  align-items: center;
+  gap: 28px;
+  flex-shrink: 0;
+}
+
+.navbar__link {
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  transition: opacity 0.2s;
+}
+
+.navbar__link:hover { opacity: 0.8; }
+
+.navbar__link--active {
+  font-weight: 700;
+  border-bottom: 2px solid #ffffff;
+  padding-bottom: 3px;
+}
+
+/* ── ZONA 3: Botones ── */
+
+.navbar__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ── Icon buttons ── */
+
+.navbar__icon-btn {
+  position: relative;
+  cursor: pointer;
+  color: #ffffff;
+  background: none;
+  border: none;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.navbar__icon-btn svg { width: 22px; height: 22px; }
+
+.navbar__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.navbar__badge--messages { background-color: #7AAACE; color: #355872; }
+.navbar__badge--saved    { background-color: #4b779a; color: #ffffff; }
+
+/* ── Panel admin ── */
+
+.navbar__panel-btn {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 6px 10px;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.8rem;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.navbar__panel-btn:hover { background-color: rgba(255,255,255,0.1); }
+
+/* ── Profile ── */
+
+.navbar__profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  background: none;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  cursor: pointer;
+  color: #ffffff;
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+
+.navbar__profile-btn:hover { opacity: 0.8; }
+
+.navbar__avatar {
+  width: 30px;
+  height: 30px;
+  background-color: #ffffff;
+  color: #355872;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.navbar__username {
+  display: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
+}
+
+/* ── Logout ── */
+
+.navbar__logout-btn {
+  background-color: #ffffff;
+  color: #355872;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.navbar__logout-btn svg { width: 18px; height: 18px; }
+
+/* ── Login ── */
+
+.navbar__login-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background-color: rgba(255,255,255,0.1);
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+.navbar__login-btn:hover { background-color: rgba(255,255,255,0.15); }
+.navbar__login-btn svg   { width: 18px; height: 18px; flex-shrink: 0; }
+.navbar__login-text      { display: none; }
+
+/* =============================================
+   RESPONSIVE
+   ============================================= */
+
+@media (min-width: 640px) {
+  .navbar__login-text { display: inline; }
+}
+
+/* Tablet y superior: layout horizontal con 3 zonas en fila */
+@media (min-width: 768px) {
+  .navbar {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .navbar__logo {
+    width: 180px;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 60px;
+    border-right: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .navbar__logo-text { font-size: 1.5rem; }
+
+  /* Panel: fila con 3 zonas */
+  .navbar__panel {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 20px;
+    min-height: 60px;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  /* Zona 1: buscador flexible */
+  .navbar__search {
+    flex: 1 1 0;
+    min-width: 80px;
+    max-width: 300px;
+  }
+
+  /* Zona 2: links fijos */
+  .navbar__links {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .navbar__right {
+    flex-shrink: 0;
+    gap: 10px;
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .navbar__logo      { width: 400px; }
+  .navbar__logo-text { font-size: 1.65rem; }
+  .navbar__panel     { padding: 0 32px; gap: 32px; min-height: 66px; }
+
+  .navbar__search {
+    flex: 1 1 0;
+    min-width: 100px;
+    max-width: 340px;
+  }
+
+  .navbar__search-box { height: 32px; }
+  .navbar__search-input { font-size: 0.58rem; }
+
+  .navbar__links { gap: 32px; }
+  .navbar__link { font-size: 0.67rem; }
+  .navbar__right { gap: 32px; }
+  .navbar__login-btn { padding: 8px 18px; }
+}
+
+/* Desktop (1280px+) */
+@media (min-width: 1280px) {
+  .navbar__logo { width: 460px; }
+  .navbar__logo-text { font-size: 2.1rem; }
+  .navbar__panel { padding: 0 70px; gap: 42px; min-height: 120px; }
+
+  .navbar__search {
+    flex: 1 1 0;
+    min-width: 120px;
+    max-width: 580px;
+  }
+
+  .navbar__search-box { height: 48px; }
+  .navbar__search-input { font-size: 0.92rem; }
+
+  .navbar__links { gap: 23px; }
+  .navbar__link { font-size: 1rem; }
+  .navbar__right { gap: 20px; }
+  .navbar__login-btn { padding: 9px 22px; font-size: 0.9rem; }
+  .navbar__username { display: inline; }
+}
+
+/* Monitor grande (1920px+) */
+@media (min-width: 1920px) {
+  .navbar__logo      { width: 450px; }
+  .navbar__panel     { padding: 0 60px; gap: 42px; min-height: 120px; }
+
+  .navbar__search    { max-width: 800px; }
+  .navbar__links     { gap: 23px; }
+  .navbar__right     { gap: 70px; }
+}
+
+.navbar__search-box {
+  transition: box-shadow 0.5s ease;
+}
+
+.navbar__search-box:focus-within:not(:has(input:not(:placeholder-shown))) {
+  box-shadow: 0 0 0 2px #7aaace, inset 0 2px 4px rgba(0,0,0,0.1);
+  transition: box-shadow 0.2s ease;
+}
+
+.navbar__search-btn {
+  transition: background-color 0.2s, transform 0.15s ease;
+}
+
+.navbar__search-btn:hover {
+  background-color: #6ba9d4;
+}
+
+.navbar__search-btn:active svg {
+  transform: scale(0.8);
+  transition: transform 0.15s ease;
+}

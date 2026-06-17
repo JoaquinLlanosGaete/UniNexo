@@ -441,3 +441,30 @@ export const adminApi = {
     return parseApiResponse(response);
   },
 };
+// Añade esto al final de tu src/services/api.js
+export const uploadApi = {
+  async uploadImage(file, token) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(`${API_BASE_URL}/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        // ATENCIÓN: NO se debe enviar 'Content-Type' aquí, fetch lo calcula automáticamente para FormData
+      },
+      body: formData,
+    });
+
+    const data = await parseApiResponse(response);
+
+    // Construimos la URL absoluta dependiendo de si estás en local o producción
+    let domain = '';
+    if (API_BASE_URL.startsWith('http')) {
+      const urlObj = new URL(API_BASE_URL);
+      domain = urlObj.origin; // Extrae el 'http://localhost:5000' o 'https://infcee.cl'
+    }
+
+    return { url: domain + data.url };
+  }
+};

@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const sequelize = require('./config/database');
 const errorHandler = require('./middleware/errorHandler');
+const path = require('path');
 
 // Rutas
 const authRoutes = require('./routes/authRoutes');
@@ -13,6 +14,7 @@ const messagesRoutes = require('./routes/messagesRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const uploadRoutes = require('./routes/uploadRoutes');
 
 // Modelos (esto carga automáticamente todas las relaciones)
 require('./models');
@@ -37,6 +39,8 @@ app.use('/api/messages', messagesRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health check
 app.get('/api/health', (req, res) => {

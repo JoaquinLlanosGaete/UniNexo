@@ -1,8 +1,8 @@
-import './Login/Login.css';
+import './Login.css';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoUniversitario from '/logoPucv.webp';
-import { authApi } from '../services/api.js';
+import { authApi } from '../../services/api.js';
 
 function Login() {
   const navigate = useNavigate();

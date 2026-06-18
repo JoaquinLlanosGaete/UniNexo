@@ -1,7 +1,8 @@
+import './Login/Login.css';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoUniversitario from '/logoPucv.webp';
-import { authApi } from '../services/api';
+import { authApi } from '../services/api.js';
 
 function Login() {
   const navigate = useNavigate();
@@ -22,10 +23,8 @@ function Login() {
     try {
       setLoading(true);
       const data = await authApi.login({ email, password });
-
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
-
       navigate('/');
     } catch (apiError) {
       setError(apiError.message || 'No fue posible iniciar sesion.');
@@ -35,55 +34,63 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#355872] p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-[32px] shadow-2xl w-full max-w-[520px] p-10 flex flex-col gap-5"
-      >
-        <h1 className="text-2xl font-bold text-[#355872]">Iniciar sesion</h1>
+    <div className="login-wrapper">
+      <form className="login-form" onSubmit={handleSubmit}>
 
-        <img src={logoUniversitario} alt="PUCV" className="w-full max-h-20 object-contain" />
+        {/* Fila superior */}
+        <div className="login-form__topbar">
+          <Link to="/" className="login-form__back">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Volver
+          </Link>
+          <img src={logoUniversitario} alt="PUCV" className="login-form__logo" />
+        </div>
 
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Email
+        {/* Logo UNINEXO */}
+        <h1 className="login-form__brand">
+          <span className="login-form__brand-uni">UNI</span>
+          <span className="login-form__brand-nexo">NEXO</span>
+        </h1>
+
+        {/* Correo */}
+        <div className="login-form__field">
+          <span className="login-form__field-label">Correo Academico</span>
           <input
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-            placeholder="nombre@correo.com"
+            onChange={e => setEmail(e.target.value)}
+            className="login-form__input"
+            placeholder="nombre.apellido.a@mail.pucv.cl"
             autoComplete="email"
           />
-        </label>
+        </div>
 
-        <label className="flex flex-col gap-2 text-sm text-[#355872] font-semibold">
-          Password
+        {/* Contraseña */}
+        <div className="login-form__field">
+          <span className="login-form__field-label">Contraseña</span>
           <input
             type="password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:border-[#7AAACE]"
-            placeholder="********"
+            onChange={e => setPassword(e.target.value)}
+            className="login-form__input"
+            placeholder="••••••••"
             autoComplete="current-password"
           />
-        </label>
+        </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="login-form__error">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="bg-[#355872] text-white rounded-xl py-2.5 font-semibold hover:bg-[#2a465c] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? 'Ingresando...' : 'Ingresar'}
+        <button type="submit" className="login-form__submit" disabled={loading}>
+          {loading ? 'Ingresando...' : 'Iniciar Sesión'}
         </button>
 
-        <p className="text-sm text-center text-gray-500">
+        <p className="login-form__footer">
           ¿No tienes una cuenta?{' '}
-          <Link to="/register" className="text-[#355872] font-semibold hover:underline">
-            Regístrate aquí
-          </Link>
+          <Link to="/register">Regístrate aquí</Link>
         </p>
+
       </form>
     </div>
   );

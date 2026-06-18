@@ -5,7 +5,7 @@ const personaHero = '/Personas.webp';
 const flechaNegra = '/flecha.webp';
 const iconoCorreo = '/correo.webp';
 import { useNavigate } from 'react-router-dom';
-import AppHeader from '../components/AppHeader';
+import AppHeader from '../../components/AppHeader.jsx';
 
 const tutores = [
   { id: 1, iniciales: "CM", nombre: "Carlos M.", rating: "5.0", materia: "Calculo" },

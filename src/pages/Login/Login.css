@@ -1,0 +1,191 @@
+/* =============================================
+   LOGIN PAGE
+   ============================================= */
+
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #355872;
+  padding: 16px;
+}
+
+.login-form {
+  background-color: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  width: 100%;
+  max-width: 530px;
+  padding: 40px 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+/* ── Fila superior: volver + logo universidad ── */
+
+.login-form__topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.login-form__back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #4b5563;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s;
+  text-decoration: none;
+}
+
+.login-form__back:hover {
+  color: #355872;
+}
+
+.login-form__back svg {
+  width: 18px;
+  height: 18px;
+}
+
+.login-form__logo {
+  height: 54px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* ── Logo UNINEXO ── */
+
+.login-form__brand {
+  text-align: center;
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 40px;
+  color: #355872;
+}
+
+.login-form__brand-uni {
+  font-weight: 700;
+  color: #355872;
+}
+
+.login-form__brand-nexo {
+  font-weight: 400;
+  color: #7AAACE;
+}
+
+/* ── Campos ── */
+
+.login-form__field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 28px;
+  align-items: center;
+}
+
+.login-form__field-label {
+  font-size: 0.95rem;
+  color: #374151;
+  font-weight: 400;
+  width: 85%;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.login-form__input {
+  border: none;
+  border-bottom: 2px solid #d1d5db;
+  border-radius: 0;
+  padding: 8px 0;
+  outline: none;
+  font-size: 0.95rem;
+  color: #111827;
+  background: transparent;
+  transition: border-color 0.2s;
+  width: 85%;
+}
+
+.login-form__input:focus {
+  border-bottom-color: #355872;
+}
+
+/* ── Botón submit ── */
+
+.login-form__submit {
+  background-color: #355872;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 0;
+  font-weight: 400;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  width: 70%;
+  align-self: center;
+  margin-top: 12px;
+}
+
+.login-form__submit:hover {
+  background-color: #2a465c;
+}
+
+.login-form__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Error ── */
+
+.login-form__error {
+  font-size: 0.875rem;
+  color: #dc2626;
+  margin-bottom: 8px;
+}
+
+/* ── Footer ── */
+
+.login-form__footer {
+  font-size: 0.875rem;
+  text-align: center;
+  color: #6b7280;
+  margin-top: 20px;
+}
+
+.login-form__footer a {
+  color: #355872;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-form__footer a:hover {
+  text-decoration: underline;
+}
+
+/* Animación de entrada */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-form {
+  animation: fadeInUp 0.4s ease both;
+}
+
+.login-form--shake {
+  animation: shake 0.4s ease;
+}

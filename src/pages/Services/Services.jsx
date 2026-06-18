@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { servicesApi } from '../services/api';
-import AppHeader from '../components/AppHeader';
+import { servicesApi } from '../../services/api.js';
+import AppHeader from '../../components/AppHeader.jsx';
 import './Services.css';
 
 const DEFAULT_SERVICE_IMAGE = 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1000&auto=format&fit=crop';
@@ -237,8 +237,7 @@ export default function Services() {
             </div>
 
             {loading ? (
-                <p className="services-content__loading">Cargando servicios...</p>
-            ) : error ? (
+                <p>Cargando servicios<span className="loading-dots"><span>.</span><span>.</span><span>.</span></span></p>            ) : error ? (
                 <p className="services-content__error">{error}</p>
             ) : servicios.length === 0 ? (
                 <p className="services-content__empty">No hay servicios disponibles.</p>

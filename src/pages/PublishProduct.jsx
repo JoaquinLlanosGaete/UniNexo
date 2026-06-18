@@ -28,7 +28,7 @@ export default function PublishProduct() {
   const [categoria, setCategoria] = useState('');
   const [precio, setPrecio] = useState('');
   const [estadoArticulo, setEstadoArticulo] = useState('');
-  const [imagenes, setImagenes] = useState([]); // AHORA ES UN ARRAY
+  const [imagenes, setImagenes] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -49,9 +49,18 @@ export default function PublishProduct() {
           setPrecio(product.precio || '');
           setEstadoArticulo(product.estado_articulo || '');
 
-          const loadedImages = product.imagenes?.length > 0
-              ? product.imagenes.map(img => img.url_imagen || img)
-              : (product.imagen ? [product.imagen] : []);
+          // CORRECCIÓN CLAVE: Buscar las imágenes en product.publicacion.imagenes
+          let loadedImages = [];
+          if (product.publicacion?.imagenes && product.publicacion.imagenes.length > 0) {
+            const sortedImgs = [...product.publicacion.imagenes].sort((a, b) => {
+              if (a.es_principal && !b.es_principal) return -1;
+              if (!a.es_principal && b.es_principal) return 1;
+              return a.id - b.id;
+            });
+            loadedImages = sortedImgs.map(img => img.url_imagen || img);
+          } else if (product.imagen) {
+            loadedImages = [product.imagen];
+          }
 
           setImagenes(loadedImages);
         } catch (err) {
@@ -97,6 +106,18 @@ export default function PublishProduct() {
     setImagenes(prev => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
+  const moveImage = (index, step) => {
+    const newIndex = index + step;
+    if (newIndex < 0 || newIndex >= imagenes.length) return;
+
+    const newImages = [...imagenes];
+    const temp = newImages[index];
+    newImages[index] = newImages[newIndex];
+    newImages[newIndex] = temp;
+
+    setImagenes(newImages);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
@@ -119,7 +140,7 @@ export default function PublishProduct() {
         categoria,
         precio: Number(precio),
         estado_articulo: estadoArticulo,
-        imagenes: imagenes, // ARRAY DE URLs
+        imagenes: imagenes,
       };
 
       if (isEditing) {
@@ -227,21 +248,42 @@ export default function PublishProduct() {
                 />
               </div>
 
-              {/* VISTA PREVIA DE LAS IMÁGENES OCUPA TODA LA FILA */}
               <div className="col-span-2">
                 {uploading && <p className="text-sm text-gray-500 mt-2">Subiendo imágenes...</p>}
                 {imagenes.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-3">
+                    <div className="mt-2 flex flex-wrap gap-4">
                       {imagenes.map((url, idx) => (
-                          <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200">
+                          <div key={idx} className="relative w-24 h-24 rounded-xl overflow-hidden border-2 border-gray-200 group hover:border-[#8ab6d6] transition-colors">
                             <img src={url} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+
+                            {/* BOTONES DE ORDENAMIENTO (APARECEN AL PASAR EL RATÓN) */}
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                              {idx > 0 && (
+                                  <button type="button" onClick={() => moveImage(idx, -1)} className="text-white hover:text-[#8ab6d6] p-1 bg-black/60 rounded-full" title="Mover izquierda">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" /></svg>
+                                  </button>
+                              )}
+                              {idx < imagenes.length - 1 && (
+                                  <button type="button" onClick={() => moveImage(idx, 1)} className="text-white hover:text-[#8ab6d6] p-1 bg-black/60 rounded-full" title="Mover derecha">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" /></svg>
+                                  </button>
+                              )}
+                            </div>
+
                             <button
                                 type="button"
                                 onClick={() => handleRemoveImage(idx)}
-                                className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-black"
+                                className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                                title="Eliminar"
                             >
                               ×
                             </button>
+
+                            {idx === 0 && (
+                                <div className="absolute bottom-0 left-0 right-0 bg-[#355872]/90 text-white text-[10px] font-bold text-center py-1 uppercase tracking-wider">
+                                  Portada
+                                </div>
+                            )}
                           </div>
                       ))}
                     </div>

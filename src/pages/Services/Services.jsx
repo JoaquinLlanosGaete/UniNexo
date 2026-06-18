@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { servicesApi } from '../../services/api.js';
+import { servicesApi, authApi } from '../../services/api.js';
 import AppHeader from '../../components/AppHeader.jsx';
 import { CAREER_OPTIONS } from '../../constants/careers';
 import './Services.css';
@@ -35,10 +35,28 @@ export default function Services() {
     ratingMin: '',
     sort: 'recent',
   });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Obtenemos el usuario activo
   const currentUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user')) : null;
+  const [myCareer, setMyCareer] = useState(currentUser?.carrera || null);
+
+  // Verificamos si hay una actualización de la carrera en el backend
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      authApi.getProfile(token).then(res => {
+        if (res && res.user) {
+          localStorage.setItem('user', JSON.stringify(res.user));
+          if (res.user.carrera) {
+            setMyCareer(res.user.carrera);
+          }
+        }
+      }).catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     setSearch(searchParams.get('q') || '');
@@ -114,6 +132,18 @@ export default function Services() {
     }
   };
 
+  // --- LÓGICA DEL BOTÓN INTERACTIVO "FREELANCERS DE MI CARRERA" ---
+  const isMyCareerSelected = myCareer ? filters.carrera.includes(myCareer) : false;
+
+  const handleMyCareerToggle = () => {
+    if (!myCareer) {
+      alert('Debes iniciar sesión y tener una carrera registrada en tu perfil para usar este filtro.');
+      return;
+    }
+    // Llama a la misma función de las casillas inferiores, añadiendo/quitando tu carrera
+    handleArrayFilterChange('carrera', myCareer);
+  };
+
   const formatMoney = (value) => {
     if (value == null) return '—';
     return `$${Number(value).toLocaleString('es-CL')}`;
@@ -144,10 +174,40 @@ export default function Services() {
 
         <main className="services-main">
           <div className="services-filters">
-            <div className="services-filters__row">
-              <span className="services-filters__label">Freelancers de mi carrera</span>
-              <div className="services-filters__toggle">
-                <div className="services-filters__toggle-dot" />
+
+            {/* BOTÓN FREELANCERS DE MI CARRERA CON ANIMACIÓN EN LÍNEA */}
+            <div
+                onClick={handleMyCareerToggle}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', marginBottom: '8px' }}
+                title={myCareer ? `Filtrar por ${myCareer}` : "No tienes carrera registrada"}
+            >
+              <span className="services-filters__label" style={{ userSelect: 'none' }}>Freelancers de mi carrera</span>
+
+              <div
+                  style={{
+                    width: '44px',
+                    height: '24px',
+                    borderRadius: '9999px',
+                    backgroundColor: isMyCareerSelected ? '#355872' : '#e5e7eb',
+                    position: 'relative',
+                    transition: 'background-color 0.3s ease',
+                    boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.1)',
+                    flexShrink: 0
+                  }}
+              >
+                <div
+                    style={{
+                      width: '16px',
+                      height: '16px',
+                      borderRadius: '50%',
+                      backgroundColor: '#ffffff',
+                      position: 'absolute',
+                      top: '4px',
+                      left: isMyCareerSelected ? '24px' : '4px',
+                      transition: 'left 0.3s ease',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
+                    }}
+                />
               </div>
             </div>
 

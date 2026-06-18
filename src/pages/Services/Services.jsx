@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { servicesApi } from '../services/api';
-import AppHeader from '../components/AppHeader';
-import { CAREER_OPTIONS } from '../constants/careers'; // IMPORTAMOS LA CONSTANTE
+import { servicesApi } from '../../services/api.js';
+import AppHeader from '../../components/AppHeader.jsx';
+import { CAREER_OPTIONS } from '../../constants/careers';
 import './Services.css';
 
 const DEFAULT_SERVICE_IMAGE = 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1000&auto=format&fit=crop';
@@ -22,11 +22,10 @@ export default function Services() {
   const [tiposDisponibles, setTiposDisponibles] = useState([]);
   const [showAllTipos, setShowAllTipos] = useState(false);
   const [showAllMaterias, setShowAllMaterias] = useState(false);
-  const [showAllCarreras, setShowAllCarreras] = useState(false); // NUEVO: Alternar lista de carreras
+  const [showAllCarreras, setShowAllCarreras] = useState(false);
 
   const [hoverRating, setHoverRating] = useState(0);
 
-  // AHORA LOS CAMPOS MÚLTIPLES SON ARRAYS INICIALMENTE VACÍOS
   const [filters, setFilters] = useState({
     titulo: [],
     materia: [],
@@ -59,7 +58,6 @@ export default function Services() {
       setLoading(true);
       setError(null);
       try {
-        // Concatenamos los arreglos separándolos con comas para enviarlos al backend
         const apiFilters = {
           ...filters,
           titulo: filters.titulo.join(','),
@@ -76,12 +74,10 @@ export default function Services() {
     return () => clearTimeout(timer);
   }, [search, filters]);
 
-  // Manejador para variables normales de texto
   const handleFilterChange = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
   };
 
-  // Manejador para múltiples casillas de verificación (Agrega o Quita)
   const handleArrayFilterChange = (key, value) => {
     setFilters(current => {
       const arr = current[key] || [];
@@ -159,10 +155,7 @@ export default function Services() {
 
             <div>
               <h4 className="services-filters__section-title">Tipo</h4>
-              <div
-                  className="services-filters__checkboxes"
-                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
-              >
+              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {(showAllTipos ? tiposDisponibles : tiposDisponibles.slice(0, 5)).map(tipo => (
                     <label key={tipo} className="services-filters__checkbox-label">
                       <input
@@ -185,13 +178,7 @@ export default function Services() {
                       style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
                   >
                     {showAllTipos ? 'Ver menos' : 'Ver más'}
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                        className="w-4 h-4"
-                        style={{ transform: showAllTipos ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
-                    >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllTipos ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
                       <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   </button>
@@ -202,10 +189,7 @@ export default function Services() {
 
             <div>
               <h4 className="services-filters__section-title">Materia</h4>
-              <div
-                  className="services-filters__checkboxes"
-                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
-              >
+              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {(showAllMaterias ? MATERIAS_OPTIONS : MATERIAS_OPTIONS.slice(0, 5)).map(mat => (
                     <label key={mat} className="services-filters__checkbox-label">
                       <input
@@ -225,13 +209,7 @@ export default function Services() {
                       style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
                   >
                     {showAllMaterias ? 'Ver menos' : 'Ver más'}
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                        className="w-4 h-4"
-                        style={{ transform: showAllMaterias ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
-                    >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllMaterias ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
                       <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   </button>
@@ -244,10 +222,7 @@ export default function Services() {
               <h4 className="services-filters__section-title">Precios</h4>
               <div className="services-filters__range-wrapper">
                 <div className="services-filters__range-track">
-                  <div
-                      className="services-filters__range-fill"
-                      style={{ left: `${minPercent}%`, right: `${100 - maxPercent}%` }}
-                  />
+                  <div className="services-filters__range-fill" style={{ left: `${minPercent}%`, right: `${100 - maxPercent}%` }} />
                   <input
                       type="range" min="0" max="100000" step="1000"
                       value={minVal}
@@ -272,29 +247,17 @@ export default function Services() {
                   <span>$100.000+</span>
                 </div>
                 <div className="services-filters__range-inputs">
-                  <input
-                      type="number" min="0" value={filters.minPrice}
-                      onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                      placeholder="Min"
-                  />
-                  <input
-                      type="number" min="0" value={filters.maxPrice}
-                      onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                      placeholder="Max"
-                  />
+                  <input type="number" min="0" value={filters.minPrice} onChange={(e) => handleFilterChange('minPrice', e.target.value)} placeholder="Min" />
+                  <input type="number" min="0" value={filters.maxPrice} onChange={(e) => handleFilterChange('maxPrice', e.target.value)} placeholder="Max" />
                 </div>
               </div>
             </div>
 
             <hr className="services-filters__divider" />
 
-            {/* SECCIÓN CARRERAS REEMPLAZADA POR CHECKBOXES MÚLTIPLES */}
             <div>
               <h4 className="services-filters__section-title">Carreras</h4>
-              <div
-                  className="services-filters__checkboxes"
-                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
-              >
+              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {(showAllCarreras ? CAREER_OPTIONS : CAREER_OPTIONS.slice(0, 5)).map(car => (
                     <label key={car} className="services-filters__checkbox-label">
                       <input
@@ -314,13 +277,7 @@ export default function Services() {
                       style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
                   >
                     {showAllCarreras ? 'Ver menos' : 'Ver más'}
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                        className="w-4 h-4"
-                        style={{ transform: showAllCarreras ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
-                    >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllCarreras ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
                       <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   </button>
@@ -354,28 +311,12 @@ export default function Services() {
                             const finalValue = clickedHalf ? value - 0.5 : value;
                             handleFilterChange('ratingMin', currentRatingMin === finalValue ? '' : finalValue.toString());
                           }}
-                          style={{
-                            position: 'relative',
-                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                            width: '28px', height: '28px', fontSize: '28px', lineHeight: '1'
-                          }}
+                          style={{ position: 'relative', background: 'none', border: 'none', padding: 0, cursor: 'pointer', width: '28px', height: '28px', fontSize: '28px', lineHeight: '1' }}
                           aria-label={`${value} estrellas`}
                           title={`${value} estrellas o más`}
                       >
                         <span style={{ position: 'absolute', inset: 0, color: '#e5e7eb' }}>★</span>
-
-                        <span
-                            style={{
-                              position: 'absolute',
-                              inset: 0,
-                              color: '#f5b301',
-                              overflow: 'hidden',
-                              clipPath: half ? 'inset(0 50% 0 0)' : filled ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)',
-                              transition: 'clip-path 0.1s'
-                            }}
-                        >
-                        ★
-                      </span>
+                        <span style={{ position: 'absolute', inset: 0, color: '#f5b301', overflow: 'hidden', clipPath: half ? 'inset(0 50% 0 0)' : filled ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)', transition: 'clip-path 0.1s' }}>★</span>
                       </button>
                   );
                 })}
@@ -393,11 +334,7 @@ export default function Services() {
           <div className="services-content">
             <div className="services-content__sort">
               <span className="services-content__sort-label">Ordenar por:</span>
-              <select
-                  value={filters.sort}
-                  onChange={(e) => handleFilterChange('sort', e.target.value)}
-                  className="services-content__sort-select"
-              >
+              <select value={filters.sort} onChange={(e) => handleFilterChange('sort', e.target.value)} className="services-content__sort-select">
                 <option value="recent">Recién publicados</option>
                 <option value="rating_desc">Mejor evaluados</option>
                 <option value="price_asc">Menor precio</option>
@@ -406,7 +343,7 @@ export default function Services() {
             </div>
 
             {loading ? (
-                <p className="services-content__loading">Cargando servicios...</p>
+                <p>Cargando servicios<span className="loading-dots"><span>.</span><span>.</span><span>.</span></span></p>
             ) : error ? (
                 <p className="services-content__error">{error}</p>
             ) : servicios.length === 0 ? (
@@ -446,28 +383,11 @@ export default function Services() {
                           </div>
 
                           <div className="service-card__body">
-
                             <div className="service-card__avatar-wrapper">
                               {author.foto_perfil ? (
-                                  <img
-                                      src={author.foto_perfil}
-                                      alt={author.nombre || 'Tutor'}
-                                      className="service-card__avatar"
-                                      style={{ objectFit: 'cover' }}
-                                  />
+                                  <img src={author.foto_perfil} alt={author.nombre || 'Tutor'} className="service-card__avatar" style={{ objectFit: 'cover' }} />
                               ) : (
-                                  <div
-                                      className="service-card__avatar"
-                                      style={{
-                                        backgroundColor: '#355872',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        color: 'white',
-                                        fontWeight: 'bold',
-                                        fontSize: '14px'
-                                      }}
-                                  >
+                                  <div className="service-card__avatar" style={{ backgroundColor: '#355872', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '14px' }}>
                                     {author.nombre ? author.nombre.slice(0, 2).toUpperCase() : 'NA'}
                                   </div>
                               )}
@@ -495,10 +415,10 @@ export default function Services() {
                             <div className="service-card__spacer" />
 
                             <div className="service-card__footer">
-                        <span className="service-card__price">
-                          {formatMoney(srv.precio_hora)}
-                          <span className="service-card__price-unit"> / hora</span>
-                        </span>
+                              <span className="service-card__price">
+                                {formatMoney(srv.precio_hora)}
+                                <span className="service-card__price-unit"> / hora</span>
+                              </span>
                               <button className="service-card__details-btn" onClick={() => navigate(`/services/${srv.id}`)}>
                                 Ver detalles
                               </button>

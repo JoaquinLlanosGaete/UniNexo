@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import AppHeader from '../components/AppHeader';
-import { usersApi } from '../services/api';
 import './Home.css';
-
 const logoUniversitario = '/100years.webp';
 const edificioUni = '/casaCentral.webp';
 const personaHero = '/Personas.webp';
 const flechaNegra = '/flecha.webp';
 const iconoCorreo = '/correo.webp';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppHeader from '../../components/AppHeader.jsx';
+import { usersApi } from '../../services/api';
 
 const materias = [
   "Calculo", "Programación", "Fisica", "Química", "Estadística", "Inglés", "Termodinámica",
@@ -18,7 +17,6 @@ const materias = [
 function Home() {
   const navigate = useNavigate();
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-
   const [tutores, setTutores] = useState([]);
 
   useEffect(() => {
@@ -99,14 +97,18 @@ function Home() {
           <div className="tutores-section__row">
             <div className="tutores-section__list">
               {tutores.map(t => {
-                // Calculamos variables limpias para respetar estrictamente tu diseño
                 const iniciales = t.nombre ? t.nombre.slice(0, 2).toUpperCase() : 'NA';
                 const ratingDecimal = t.rating_avg ? Number(t.rating_avg).toFixed(1) : '0.0';
                 const materia = t.carrera || 'Freelance';
                 const estrellasActivas = Math.round(Number(t.rating_avg) || 0);
 
                 return (
-                    <div key={t.id} className="tutor-card" onClick={() => navigate(`/users/${t.id}`)} style={{ cursor: 'pointer' }}>
+                    <div
+                        key={t.id}
+                        className="tutor-card"
+                        onClick={() => navigate(`/users/${t.id}`)}
+                        style={{ cursor: 'pointer' }}
+                    >
                       <div className="tutor-card__avatar">{iniciales}</div>
                       <p className="tutor-card__name">{t.nombre}</p>
                       <div className="tutor-card__stars">
@@ -119,7 +121,6 @@ function Home() {
                 );
               })}
 
-              {/* Mensaje de respaldo por si aún no hay nadie calificado en la DB */}
               {tutores.length === 0 && (
                   <p style={{ color: '#888', margin: 'auto' }}>Aún no hay tutores calificados.</p>
               )}
@@ -133,7 +134,11 @@ function Home() {
           <h3 className="materias-section__title">Materias mas populares</h3>
           <div className="materias-section__list">
             {materias.map(m => (
-                <button key={m} className="materia-btn" onClick={() => navigate(`/services?q=${encodeURIComponent(m)}`)}>
+                <button
+                    key={m}
+                    className="materia-btn"
+                    onClick={() => navigate(`/services?q=${encodeURIComponent(m)}`)}
+                >
                   {m}
                 </button>
             ))}

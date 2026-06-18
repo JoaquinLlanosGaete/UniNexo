@@ -125,21 +125,18 @@ export const uploadApi = {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
-        // FETCH detecta automáticamente el boundary del FormData, NO pasar Content-Type
       },
       body: formData,
     });
 
     const data = await parseApiResponse(response);
 
-    // Obtiene tu dominio (localhost:5000 o infcee.cl)
-    let domain = '';
-    if (API_BASE_URL.startsWith('http')) {
-      const urlObj = new URL(API_BASE_URL);
-      domain = urlObj.origin;
-    }
+    // Como API_BASE_URL puede ser relativo (/api), usamos window.location.origin
+    const origin = API_BASE_URL.startsWith('http')
+        ? new URL(API_BASE_URL).origin
+        : window.location.origin;
 
-    return { url: domain + data.url };
+    return { url: `${origin}${data.url}` };
   }
 };
 

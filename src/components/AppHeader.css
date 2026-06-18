@@ -29,15 +29,12 @@
   flex-shrink: 0;
 }
 
+/* ── Logo ── */
 .navbar__logo-text {
   font-size: 1.4rem;
-  font-weight: 700;
-  color: #355872;
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
-
-.navbar__logo-text span { color: #7AAACE; }
 
 /* ── Panel: contiene las 3 zonas en fila ── */
 
@@ -106,6 +103,38 @@
   align-items: center;
   gap: 28px;
   flex-shrink: 0;
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.navbar__links::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  height: 2px;
+  width: 0;
+  background-color: #ffffff;
+  border-radius: 9999px;
+  transition: left 0.3s ease, width 0.3s ease, opacity 0.3s ease;
+  opacity: 0;
+}
+
+.navbar__links[data-active="services"]::after {
+  left: 0px;
+  width: 68px;
+  opacity: 1;
+}
+
+.navbar__links[data-active="marketplace"]::after {
+  left: 96px;
+  width: 100px;
+  opacity: 1;
+}
+
+.navbar__links[data-active="none"]::after {
+  width: 0;
+  opacity: 0;
 }
 
 .navbar__link {
@@ -119,9 +148,7 @@
 .navbar__link:hover { opacity: 0.8; }
 
 .navbar__link--active {
-  font-weight: 700;
-  border-bottom: 2px solid #ffffff;
-  padding-bottom: 3px;
+  font-weight: 400;
 }
 
 /* ── ZONA 3: Botones ── */
@@ -316,6 +343,8 @@
   .navbar__links {
     display: flex;
     flex-shrink: 0;
+    gap: 40px;
+    position: relative;
   }
 
   .navbar__right {
@@ -397,4 +426,14 @@
 .navbar__search-btn:active svg {
   transform: scale(0.8);
   transition: transform 0.15s ease;
+}
+
+.navbar__logo-text .navbar__logo-uni {
+  font-weight: 700;
+  color: #355872;
+}
+
+.navbar__logo-text .navbar__logo-nexo {
+  font-weight: 400;
+  color: #7AAACE;
 }

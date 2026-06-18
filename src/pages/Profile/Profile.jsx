@@ -5,7 +5,7 @@ import esLocale from 'i18n-iso-countries/langs/es.json';
 import { authApi, usersApi } from '../../services/api.js';
 import AppHeader from '../../components/AppHeader.jsx';
 import { CAREER_OPTIONS } from '../../constants/careers.js';
-import '../Profile/Profile.css';
+import './Profile.css';
 
 countries.registerLocale(esLocale);
 const COUNTRY_OPTIONS = Object.values(countries.getNames('es'));

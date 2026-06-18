@@ -1,12 +1,12 @@
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { authApi } from './services/api';
-import Loginv1 from './pages/Login.jsx';
+import Loginv1 from './pages/Login/Login.jsx';
 import Register from './pages/Register';
 import Homev1 from './pages/Home/Home.jsx';
 import Services from './pages/Services/Services.jsx';
 import Marketplace from './pages/Marketplace/Marketplace.jsx';
-import Profile from './pages/Login/Profile.jsx';
+import Profile from './pages/Profile/Profile.jsx';
 import ServiceDetails from './pages/ServiceDetails';
 import ProductDetails from './pages/ProductDetails';
 import Saved from './pages/Saved';

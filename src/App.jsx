@@ -1,18 +1,18 @@
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { authApi } from './services/api';
-import Loginv1 from './pages/Login.jsx';
+import Loginv1 from './pages/Login/Login.jsx';
 import Register from './pages/Register';
-import Homev1 from './pages/Home.jsx';
-import Services from './pages/Services';
-import Marketplace from './pages/Marketplace';
-import Profile from './pages/Profile';
+import Homev1 from './pages/Home/Home.jsx';
+import Services from './pages/Services/Services.jsx';
+import Marketplace from './pages/Marketplace/Marketplace.jsx';
+import Profile from './pages/Profile/Profile.jsx';
 import ServiceDetails from './pages/ServiceDetails';
 import ProductDetails from './pages/ProductDetails';
 import Saved from './pages/Saved';
 import PublishService from './pages/PublishService';
 import PublishProduct from './pages/PublishProduct';
-import Messages from './pages/Messages';
+import Messages from './pages/Messages/Messages.jsx';
 import Admin from './pages/Admin';
 import VerifyEmail from './pages/VerifyEmail';
 
@@ -63,8 +63,11 @@ function RequireAuth({ children }) {
   }, [navigate, token]);
 
   if (!ready) {
-    return <div className="min-h-screen bg-white flex items-center justify-center text-gray-700">Verificando sesión...</div>;
-  }
+    return (
+        <div className="min-h-screen bg-white flex items-center justify-center text-gray-700">
+          Verificando sesión<span className="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+        </div>
+    );  }
 
   return allowed ? children : null;
 }

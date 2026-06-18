@@ -3,6 +3,8 @@ import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { authApi, messagesApi, savedApi } from '../services/api';
 
+let globalPrevPage = null;
+
 export default function AppHeader({ showSearch = true, current = 'home', sticky = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -17,6 +19,10 @@ export default function AppHeader({ showSearch = true, current = 'home', sticky 
   const [searchHidden, setSearchHidden] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const lastScrollY = useRef(0);
+  const servicesRef = useRef(null);
+  const marketplaceRef = useRef(null);
+  const [barStyle, setBarStyle] = useState({ left: 0, width: 0, opacity: 0 });
+  const profileRef = useRef(null);
 
   useEffect(() => {
     setSearchTerm(searchParams.get('q') || '');
@@ -32,16 +38,70 @@ export default function AppHeader({ showSearch = true, current = 'home', sticky 
   };
 
   useEffect(() => {
+    const timeout = setTimeout(() => {
+      const prevPage = globalPrevPage;
+
+      if (current === 'services' && servicesRef.current) {
+        const el = servicesRef.current;
+        if (prevPage === 'marketplace' && marketplaceRef.current) {
+          const prev = marketplaceRef.current;
+          setBarStyle({ left: prev.offsetLeft, width: prev.offsetWidth, opacity: 1, transition: 'none' });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 1, transition: 'left 0.3s ease, width 0.3s ease, opacity 0.3s ease' });
+            });
+          });
+        } else {
+          setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 0, transition: 'none' });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 1, transition: 'opacity 0.4s ease' });
+            });
+          });
+        }
+      } else if (current === 'marketplace' && marketplaceRef.current) {
+        const el = marketplaceRef.current;
+        if (prevPage === 'services' && servicesRef.current) {
+          const prev = servicesRef.current;
+          setBarStyle({ left: prev.offsetLeft, width: prev.offsetWidth, opacity: 1, transition: 'none' });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 1, transition: 'left 0.3s ease, width 0.3s ease, opacity 0.3s ease' });
+            });
+          });
+        }
+        else {
+          setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 0, transition: 'none' });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setBarStyle({ left: el.offsetLeft, width: el.offsetWidth, opacity: 1, transition: 'opacity 0.4s ease' });
+            });
+          });
+        }
+      } else {
+        setBarStyle(prev => ({ ...prev, opacity: 0, transition: 'opacity 0.3s ease' }));
+      }
+
+      globalPrevPage = current;
+    }, 0);
+
+    return () => clearTimeout(timeout);
+  }, [current]);
+
+  useEffect(() => {
+    // Al cambiar de página, resetear el estado
+    setNavHidden(false);
+    setSearchHidden(false);
+
     const handleScroll = () => {
       const currentY = window.scrollY;
 
-      if (currentY > lastScrollY.current && currentY > 80) {
-        setNavHidden(true);
-      } else {
-        setNavHidden(false);
-      }
-
       if (current === 'home') {
+        if (currentY > lastScrollY.current && currentY > 80) {
+          setNavHidden(true);
+        } else {
+          setNavHidden(false);
+        }
         setSearchHidden(currentY > 100);
       }
 
@@ -166,8 +226,31 @@ export default function AppHeader({ showSearch = true, current = 'home', sticky 
 
           {/* ZONA 2: Links */}
           <div className="navbar__links">
-            <Link to="/services"    className={`navbar__link${current === 'services'    ? ' navbar__link--active' : ''}`}>Servicios</Link>
-            <Link to="/marketplace" className={`navbar__link${current === 'marketplace' ? ' navbar__link--active' : ''}`}>Marketplace</Link>
+            <Link
+                ref={servicesRef}
+                to="/services"
+                className={`navbar__link${current === 'services' ? ' navbar__link--active' : ''}`}
+            >Servicios</Link>
+            <Link
+                ref={marketplaceRef}
+                to="/marketplace"
+                className={`navbar__link${current === 'marketplace' ? ' navbar__link--active' : ''}`}
+            >Marketplace</Link>
+
+            <span
+                style={{
+                  position: 'absolute',
+                  bottom: '-8px',
+                  left: barStyle.left,
+                  width: barStyle.width,
+                  height: '3px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '9999px 9999px',
+                  opacity: barStyle.opacity,
+                  transition: barStyle.transition || 'left 0.3s ease, width 0.3s ease, opacity 0.3s ease',
+                  pointerEvents: 'none',
+                }}
+            />
           </div>
 
           {/* ZONA 3: Botones de usuario */}

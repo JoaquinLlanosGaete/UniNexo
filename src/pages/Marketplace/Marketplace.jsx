@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import AppHeader from '../components/AppHeader';
-import { productsApi } from '../services/api';
+import AppHeader from '../../components/AppHeader.jsx';
+import { productsApi } from '../../services/api.js';
 import './Marketplace.css';
 
 const DEFAULT_PRODUCT_IMAGE = 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?q=80&w=1000&auto=format&fit=crop';
@@ -218,7 +218,7 @@ export default function Marketplace() {
             </div>
 
             {loading ? (
-                <p className="marketplace-content__loading">Cargando productos...</p>
+                <p>Cargando productos<span className="loading-dots"><span>.</span><span>.</span><span>.</span></span></p>
             ) : error ? (
                 <p className="marketplace-content__error">{error}</p>
             ) : productos.length === 0 ? (

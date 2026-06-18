@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import countries from 'i18n-iso-countries';
 import esLocale from 'i18n-iso-countries/langs/es.json';
-import { authApi, usersApi, uploadApi } from '../services/api'; // <-- IMPORTANTE: Se agregó uploadApi
+import { authApi, usersApi, uploadApi } from '../services/api';
 import AppHeader from '../components/AppHeader';
 import { CAREER_OPTIONS } from '../constants/careers';
 
@@ -28,7 +28,7 @@ export default function Profile() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false); // <-- NUEVO ESTADO: Controla la carga de imágenes
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const isOwnProfile = !profileId;
@@ -55,7 +55,6 @@ export default function Profile() {
           const normalizedUser = userData?.user || userData;
           setUser(normalizedUser);
 
-          // SOLUCIÓN: Limpiar la fecha para el input type="date"
           const rawDate = normalizedUser?.fecha_nacimiento || '';
           const safeDate = rawDate ? String(rawDate).substring(0, 10) : '';
 
@@ -115,7 +114,6 @@ export default function Profile() {
   const formatDate = (value) => {
     if (!value) return 'No registrado';
     const date = new Date(value);
-    // SOLUCIÓN: Usar timeZone: 'UTC' evita que el navegador descuente horas y cambie de día
     return date.toLocaleDateString('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   };
 
@@ -130,7 +128,6 @@ export default function Profile() {
       const res = await authApi.updateProfile(form, token);
       setUser(res.user);
 
-      // SOLUCIÓN: Limpiar la fecha tras guardar
       const rawDate = res.user?.fecha_nacimiento || '';
       const safeDate = rawDate ? String(rawDate).substring(0, 10) : '';
 
@@ -152,7 +149,6 @@ export default function Profile() {
     }
   };
 
-  // <-- NUEVO: Función para subir la imagen al servidor y guardar la URL
   const handleFileUpload = async (event, fieldName) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -167,7 +163,6 @@ export default function Profile() {
       const token = localStorage.getItem('token');
       const res = await uploadApi.uploadImage(file, token);
 
-      // Auto-completamos el campo de texto con la nueva URL de nuestro servidor
       setForm(current => ({ ...current, [fieldName]: res.url }));
       alert('Imagen subida y procesada correctamente.');
     } catch (err) {
@@ -447,11 +442,8 @@ export default function Profile() {
                     />
                   </label>
 
-                  {/* <-- AQUÍ EMPIEZAN LOS CAMBIOS DE LA FOTO DE PERFIL --> */}
                   <label className="block">
                     <span className="text-sm font-bold text-[#355872]">Foto perfil</span>
-
-                    {/* Opción 1: Subir Archivo desde la PC */}
                     <input
                         type="file"
                         accept="image/jpeg, image/png, image/webp"
@@ -459,43 +451,16 @@ export default function Profile() {
                         disabled={uploading || saving}
                         className="mt-2 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
                     />
-
-                    <div className="text-xs text-gray-400 mt-3 mb-1 font-medium">O ingresa una URL manualmente:</div>
-
-                    {/* Opción 2: URL manual */}
-                    <input
-                        type="text"
-                        value={form.foto_perfil}
-                        onChange={(event) => setForm((current) => ({ ...current, foto_perfil: event.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
-                        placeholder="URL de foto de perfil"
-                        disabled={uploading || saving}
-                    />
                   </label>
 
-                  {/* <-- AQUÍ EMPIEZAN LOS CAMBIOS DE LA FOTO DE PORTADA --> */}
                   <label className="block">
                     <span className="text-sm font-bold text-[#355872]">Foto portada</span>
-
-                    {/* Opción 1: Subir Archivo desde la PC */}
                     <input
                         type="file"
                         accept="image/jpeg, image/png, image/webp"
                         onChange={(e) => handleFileUpload(e, 'foto_portada')}
                         disabled={uploading || saving}
                         className="mt-2 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
-                    />
-
-                    <div className="text-xs text-gray-400 mt-3 mb-1 font-medium">O ingresa una URL manualmente:</div>
-
-                    {/* Opción 2: URL manual */}
-                    <input
-                        type="text"
-                        value={form.foto_portada}
-                        onChange={(event) => setForm((current) => ({ ...current, foto_portada: event.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE]"
-                        placeholder="URL de portada"
-                        disabled={uploading || saving}
                     />
                   </label>
 

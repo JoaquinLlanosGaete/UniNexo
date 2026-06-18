@@ -23,7 +23,7 @@ const createService = async (req, res, next) => {
   try {
     const { titulo, materia, precio_hora, disponibilidad_horaria, descripcion, url_portada, es_destacada, destacada_hasta, imagenes } = req.body;
 
-    if (!titulo || !materia || precio_hora == null || !disponibilidad_horaria || !descripcion) {
+    if (!titulo || precio_hora == null || !disponibilidad_horaria || !descripcion) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
@@ -37,7 +37,7 @@ const createService = async (req, res, next) => {
     await ServicioFreelance.create({
       publicacion_id: publicacion.id,
       titulo,
-      materia,
+      materia: materia || null,
       precio_hora,
       disponibilidad_horaria,
       url_portada: url_portada || null,
@@ -77,11 +77,19 @@ const createService = async (req, res, next) => {
 
 const getServices = async (req, res, next) => {
   try {
-    const { materia, minPrice, maxPrice, search, ratingMin, carrera, sort = 'recent', page = 1, limit = 12 } = req.query;
+    const { materia, titulo, minPrice, maxPrice, search, ratingMin, carrera, sort = 'recent', page = 1, limit = 12 } = req.query;
     const offset = (page - 1) * limit;
     const where = {};
 
-    if (materia) where.materia = { [Op.iLike]: `%${materia}%` };
+    // MODIFICADO: Capacidad de filtrar por múltiples materias, tipos y carreras (Separados por coma)
+    if (materia) {
+      const items = materia.split(',').filter(Boolean);
+      where.materia = { [Op.or]: items.map(i => ({ [Op.iLike]: `%${i.trim()}%` })) };
+    }
+    if (titulo) {
+      const items = titulo.split(',').filter(Boolean);
+      where.titulo = { [Op.or]: items.map(i => ({ [Op.iLike]: `%${i.trim()}%` })) };
+    }
     if (minPrice || maxPrice) {
       where.precio_hora = {};
       if (minPrice) where.precio_hora[Op.gte] = minPrice;
@@ -96,12 +104,14 @@ const getServices = async (req, res, next) => {
     }
 
     const autorWhere = {};
-    if (carrera) autorWhere.carrera = { [Op.iLike]: `%${carrera}%` };
+    if (carrera) {
+      const items = carrera.split(',').filter(Boolean);
+      autorWhere.carrera = { [Op.or]: items.map(i => ({ [Op.iLike]: `%${i.trim()}%` })) };
+    }
     if (ratingMin) autorWhere.rating_avg = { [Op.gte]: ratingMin };
 
     const order = [];
 
-    // Lógica priorizando la selección del usuario
     if (sort === 'price_asc') {
       order.push(['precio_hora', 'ASC']);
     } else if (sort === 'price_desc') {
@@ -110,7 +120,6 @@ const getServices = async (req, res, next) => {
       order.push([{ model: Publicacion, as: 'publicacion' }, { model: User, as: 'autor' }, 'rating_avg', 'DESC']);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
     } else {
-      // Orden por defecto: Destacados primero + Fecha
       order.push(...featuredOrder);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
     }
@@ -200,7 +209,7 @@ const getServiceById = async (req, res, next) => {
 const updateService = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { titulo, materia, precio_hora, disponibilidad_horaria, descripcion, url_portada, es_destacada, destacada_hasta } = req.body;
+    const { titulo, materia, precio_hora, disponibilidad_horaria, descripcion, url_portada, es_destacada, destacada_hasta, imagenes } = req.body;
 
     const service = await ServicioFreelance.findOne({
       where: { publicacion_id: id },
@@ -211,13 +220,13 @@ const updateService = async (req, res, next) => {
       return res.status(404).json({ message: 'Service not found' });
     }
 
-    if (service.publicacion.usuario_id !== req.user.id) {
-      return res.status(403).json({ message: 'You can only edit your own services' });
+    if (service.publicacion.usuario_id !== req.user.id && req.user.rol !== 'admin') {
+      return res.status(403).json({ message: 'You do not have permission to edit this service' });
     }
 
     await service.update({
       titulo: titulo || service.titulo,
-      materia: materia || service.materia,
+      materia: materia !== undefined ? materia : service.materia,
       precio_hora: precio_hora != null ? precio_hora : service.precio_hora,
       disponibilidad_horaria: disponibilidad_horaria || service.disponibilidad_horaria,
       url_portada: url_portada !== undefined ? url_portada : service.url_portada,
@@ -228,6 +237,21 @@ const updateService = async (req, res, next) => {
       es_destacada: typeof es_destacada === 'boolean' ? es_destacada : service.publicacion.es_destacada,
       destacada_hasta: destacada_hasta !== undefined ? destacada_hasta : service.publicacion.destacada_hasta,
     });
+
+    if (Array.isArray(imagenes)) {
+      await ImagenPublicacion.destroy({
+        where: { publicacion_id: id }
+      });
+
+      if (imagenes.length > 0) {
+        const nuevasImagenes = imagenes.map((url, index) => ({
+          publicacion_id: id,
+          url_imagen: typeof url === 'string' ? url : url.url_imagen,
+          es_principal: index === 0
+        }));
+        await ImagenPublicacion.bulkCreate(nuevasImagenes);
+      }
+    }
 
     res.json({
       message: 'Service updated successfully',
@@ -252,10 +276,14 @@ const deleteService = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const publicacion = await Publicacion.findOne({ where: { id, usuario_id: req.user.id, tipo: 'freelance' } });
+    const publicacion = await Publicacion.findOne({ where: { id, tipo: 'freelance' } });
 
     if (!publicacion) {
-      return res.status(404).json({ message: 'Service not found or not owned by user' });
+      return res.status(404).json({ message: 'Service not found' });
+    }
+
+    if (publicacion.usuario_id !== req.user.id && req.user.rol !== 'admin') {
+      return res.status(403).json({ message: 'Not owned by user' });
     }
 
     await publicacion.update({ estado: 'inactiva' });

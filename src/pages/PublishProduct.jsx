@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { productsApi } from '../services/api';
+import { productsApi, uploadApi } from '../services/api';
 
 const CATEGORY_OPTIONS = [
   'Libros',
@@ -20,7 +20,7 @@ const CONDITION_OPTIONS = [
 
 export default function PublishProduct() {
   const navigate = useNavigate();
-  const { id } = useParams(); // Detecta si hay un ID en la URL para Editar
+  const { id } = useParams();
   const isEditing = Boolean(id);
 
   const [titulo, setTitulo] = useState('');
@@ -28,20 +28,19 @@ export default function PublishProduct() {
   const [categoria, setCategoria] = useState('');
   const [precio, setPrecio] = useState('');
   const [estadoArticulo, setEstadoArticulo] = useState('');
-  const [imagen, setImagen] = useState('');
+  const [imagenes, setImagenes] = useState([]); // AHORA ES UN ARRAY
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(isEditing);
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
-  // Cargar datos si estamos editando
   useEffect(() => {
     if (isEditing) {
       const fetchProduct = async () => {
         try {
           const data = await productsApi.get(id);
-          // Ajusta esta línea según cómo devuelva el producto tu backend
           const product = data.product || data;
 
           setTitulo(product.titulo || '');
@@ -49,7 +48,12 @@ export default function PublishProduct() {
           setCategoria(product.categoria || '');
           setPrecio(product.precio || '');
           setEstadoArticulo(product.estado_articulo || '');
-          setImagen(product.imagen || (product.imagenes ? product.imagenes[0] : ''));
+
+          const loadedImages = product.imagenes?.length > 0
+              ? product.imagenes.map(img => img.url_imagen || img)
+              : (product.imagen ? [product.imagen] : []);
+
+          setImagenes(loadedImages);
         } catch (err) {
           setError('Error al cargar la información del producto.');
         } finally {
@@ -59,6 +63,39 @@ export default function PublishProduct() {
       fetchProduct();
     }
   }, [id, isEditing]);
+
+  const handleFileUpload = async (event) => {
+    const files = Array.from(event.target.files);
+    if (!files.length) return;
+
+    if (imagenes.length + files.length > 5) {
+      alert('Puedes adjuntar un máximo de 5 imágenes.');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const token = localStorage.getItem('token');
+
+      const uploadPromises = files.map(async (file) => {
+        if (file.size > 5 * 1024 * 1024) throw new Error(`El archivo ${file.name} supera los 5MB.`);
+        const res = await uploadApi.uploadImage(file, token);
+        return res.url;
+      });
+
+      const newUrls = await Promise.all(uploadPromises);
+      setImagenes((prev) => [...prev, ...newUrls]);
+    } catch (err) {
+      alert(err.message || 'Error al subir imágenes');
+    } finally {
+      setUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleRemoveImage = (indexToRemove) => {
+    setImagenes(prev => prev.filter((_, idx) => idx !== indexToRemove));
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -82,12 +119,12 @@ export default function PublishProduct() {
         categoria,
         precio: Number(precio),
         estado_articulo: estadoArticulo,
-        imagenes: imagen ? [imagen] : [],
+        imagenes: imagenes, // ARRAY DE URLs
       };
 
       if (isEditing) {
         await productsApi.update(id, payload, token);
-        navigate('/marketplace'); // O navigate(`/products/${id}`)
+        navigate('/marketplace');
       } else {
         await productsApi.create(payload, token);
         navigate('/marketplace');
@@ -168,7 +205,7 @@ export default function PublishProduct() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div>
+              <div className="col-span-2 md:col-span-1">
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Precio</label>
                 <input
                     type="number"
@@ -178,14 +215,37 @@ export default function PublishProduct() {
                     placeholder="Ej: 18000"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Imagen (URL)</label>
+              <div className="col-span-2 md:col-span-1">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Imágenes (Opcional - Máx 5)</label>
                 <input
-                    value={imagen}
-                    onChange={(event) => setImagen(event.target.value)}
-                    className="w-full border border-gray-300 rounded-3xl px-4 py-3 outline-none focus:border-[#7AAACE]"
-                    placeholder="https://..."
+                    type="file"
+                    multiple
+                    accept="image/jpeg, image/png, image/webp"
+                    onChange={handleFileUpload}
+                    disabled={uploading || loading || imagenes.length >= 5}
+                    className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
                 />
+              </div>
+
+              {/* VISTA PREVIA DE LAS IMÁGENES OCUPA TODA LA FILA */}
+              <div className="col-span-2">
+                {uploading && <p className="text-sm text-gray-500 mt-2">Subiendo imágenes...</p>}
+                {imagenes.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-3">
+                      {imagenes.map((url, idx) => (
+                          <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200">
+                            <img src={url} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                            <button
+                                type="button"
+                                onClick={() => handleRemoveImage(idx)}
+                                className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-black"
+                            >
+                              ×
+                            </button>
+                          </div>
+                      ))}
+                    </div>
+                )}
               </div>
             </div>
 
@@ -194,10 +254,10 @@ export default function PublishProduct() {
             <div className="flex flex-wrap gap-3 items-center">
               <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || uploading}
                   className="bg-[#355872] text-white rounded-3xl px-6 py-3 font-semibold hover:bg-[#2a465c] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {loading ? 'Guardando...' : (isEditing ? 'Guardar cambios' : 'Publicar producto')}
+                {loading || uploading ? 'Guardando...' : (isEditing ? 'Guardar cambios' : 'Publicar producto')}
               </button>
               <button type="button" onClick={() => navigate('/marketplace')} className="text-[#355872] font-semibold hover:underline">
                 Volver al marketplace

@@ -2,21 +2,38 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { servicesApi } from '../services/api';
 import AppHeader from '../components/AppHeader';
+import { CAREER_OPTIONS } from '../constants/careers'; // IMPORTAMOS LA CONSTANTE
 import './Services.css';
 
 const DEFAULT_SERVICE_IMAGE = 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1000&auto=format&fit=crop';
+
+const MATERIAS_OPTIONS = [
+  "Animación", "Arquitectura", "Derecho", "Diseño", "Economía", "Eléctrica",
+  "Electrónica", "Estadística", "Física", "Ilustración", "Informática",
+  "Inglés", "Matemáticas", "Mecánica", "Periodismo", "Programación", "Publicidad", "Química"
+].sort();
 
 export default function Services() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [servicios, setServicios] = useState([]);
   const [search, setSearch] = useState(searchParams.get('q') || '');
+
+  const [tiposDisponibles, setTiposDisponibles] = useState([]);
+  const [showAllTipos, setShowAllTipos] = useState(false);
+  const [showAllMaterias, setShowAllMaterias] = useState(false);
+  const [showAllCarreras, setShowAllCarreras] = useState(false); // NUEVO: Alternar lista de carreras
+
+  const [hoverRating, setHoverRating] = useState(0);
+
+  // AHORA LOS CAMPOS MÚLTIPLES SON ARRAYS INICIALMENTE VACÍOS
   const [filters, setFilters] = useState({
-    materia: '',
+    titulo: [],
+    materia: [],
+    carrera: [],
     minPrice: '',
     maxPrice: '',
     ratingMin: '',
-    carrera: '',
     sort: 'recent',
   });
   const [loading, setLoading] = useState(true);
@@ -29,11 +46,27 @@ export default function Services() {
   }, [searchParams]);
 
   useEffect(() => {
+    servicesApi.list({ limit: 1000 }).then(res => {
+      if (res && res.services) {
+        const uniqueTitles = [...new Set(res.services.map(s => s.titulo).filter(Boolean))];
+        setTiposDisponibles(uniqueTitles);
+      }
+    }).catch(err => console.error("Error al cargar los títulos:", err));
+  }, []);
+
+  useEffect(() => {
     const timer = setTimeout(async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await servicesApi.list({ search, ...filters });
+        // Concatenamos los arreglos separándolos con comas para enviarlos al backend
+        const apiFilters = {
+          ...filters,
+          titulo: filters.titulo.join(','),
+          materia: filters.materia.join(','),
+          carrera: filters.carrera.join(','),
+        };
+        const res = await servicesApi.list({ search, ...apiFilters });
         setServicios(res.services || []);
       } catch (err) {
         setError(err.message || 'Error al cargar servicios');
@@ -43,14 +76,27 @@ export default function Services() {
     return () => clearTimeout(timer);
   }, [search, filters]);
 
+  // Manejador para variables normales de texto
   const handleFilterChange = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
+  };
+
+  // Manejador para múltiples casillas de verificación (Agrega o Quita)
+  const handleArrayFilterChange = (key, value) => {
+    setFilters(current => {
+      const arr = current[key] || [];
+      if (arr.includes(value)) {
+        return { ...current, [key]: arr.filter(item => item !== value) };
+      } else {
+        return { ...current, [key]: [...arr, value] };
+      }
+    });
   };
 
   const handleResetFilters = () => {
     setSearch('');
     if (searchParams.has('q')) navigate('/services');
-    setFilters({ materia: '', minPrice: '', maxPrice: '', ratingMin: '', carrera: '', sort: 'recent' });
+    setFilters({ titulo: [], materia: [], carrera: [], minPrice: '', maxPrice: '', ratingMin: '', sort: 'recent' });
   };
 
   const handleEditService = (e, id) => {
@@ -86,7 +132,6 @@ export default function Services() {
       <div className="services-wrapper">
         <AppHeader showSearch={true} current="services" />
 
-        {/* HEADER */}
         <div className="services-header">
           <div className="services-header__inner">
             <h2 className="services-header__title">Servicios Freelance</h2>
@@ -102,10 +147,7 @@ export default function Services() {
         </div>
 
         <main className="services-main">
-
-          {/* SIDEBAR FILTROS */}
           <div className="services-filters">
-
             <div className="services-filters__row">
               <span className="services-filters__label">Freelancers de mi carrera</span>
               <div className="services-filters__toggle">
@@ -115,37 +157,85 @@ export default function Services() {
 
             <hr className="services-filters__divider" />
 
-            <div className="services-filters__row">
-              <span className="services-filters__label">Solo más de cuatro estrellas</span>
-              <div className="services-filters__checkbox-active">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                </svg>
+            <div>
+              <h4 className="services-filters__section-title">Tipo</h4>
+              <div
+                  className="services-filters__checkboxes"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+              >
+                {(showAllTipos ? tiposDisponibles : tiposDisponibles.slice(0, 5)).map(tipo => (
+                    <label key={tipo} className="services-filters__checkbox-label">
+                      <input
+                          checked={filters.titulo.includes(tipo)}
+                          onChange={() => handleArrayFilterChange('titulo', tipo)}
+                          type="checkbox"
+                      />
+                      {tipo}
+                    </label>
+                ))}
+                {tiposDisponibles.length === 0 && (
+                    <p className="text-xs text-gray-500">No hay tipos disponibles.</p>
+                )}
               </div>
+
+              {tiposDisponibles.length > 5 && (
+                  <button
+                      className="services-filters__see-more"
+                      onClick={() => setShowAllTipos(!showAllTipos)}
+                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {showAllTipos ? 'Ver menos' : 'Ver más'}
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        className="w-4 h-4"
+                        style={{ transform: showAllTipos ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
+                    >
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+              )}
             </div>
 
             <hr className="services-filters__divider" />
 
             <div>
               <h4 className="services-filters__section-title">Materia</h4>
-              <div className="services-filters__checkboxes">
-                {['Matemáticas', 'Física', 'Programación', 'Química', 'Economía', 'Estadística'].map(m => (
-                    <label key={m} className="services-filters__checkbox-label">
+              <div
+                  className="services-filters__checkboxes"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+              >
+                {(showAllMaterias ? MATERIAS_OPTIONS : MATERIAS_OPTIONS.slice(0, 5)).map(mat => (
+                    <label key={mat} className="services-filters__checkbox-label">
                       <input
-                          checked={filters.materia === m}
-                          onChange={() => handleFilterChange('materia', m)}
+                          checked={filters.materia.includes(mat)}
+                          onChange={() => handleArrayFilterChange('materia', mat)}
                           type="checkbox"
                       />
-                      {m}
+                      {mat}
                     </label>
                 ))}
               </div>
-              <button className="services-filters__see-more">
-                Ver más
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
+
+              {MATERIAS_OPTIONS.length > 5 && (
+                  <button
+                      className="services-filters__see-more"
+                      onClick={() => setShowAllMaterias(!showAllMaterias)}
+                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {showAllMaterias ? 'Ver menos' : 'Ver más'}
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        className="w-4 h-4"
+                        style={{ transform: showAllMaterias ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
+                    >
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+              )}
             </div>
 
             <hr className="services-filters__divider" />
@@ -198,20 +288,101 @@ export default function Services() {
 
             <hr className="services-filters__divider" />
 
+            {/* SECCIÓN CARRERAS REEMPLAZADA POR CHECKBOXES MÚLTIPLES */}
             <div>
-              <h4 className="services-filters__section-title">Carrera / rating</h4>
-              <input
-                  value={filters.carrera}
-                  onChange={(e) => handleFilterChange('carrera', e.target.value)}
-                  placeholder="Carrera"
-                  className="services-filters__text-input"
-              />
-              <input
-                  value={filters.ratingMin}
-                  onChange={(e) => handleFilterChange('ratingMin', e.target.value)}
-                  placeholder="Rating mínimo"
-                  className="services-filters__text-input"
-              />
+              <h4 className="services-filters__section-title">Carreras</h4>
+              <div
+                  className="services-filters__checkboxes"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+              >
+                {(showAllCarreras ? CAREER_OPTIONS : CAREER_OPTIONS.slice(0, 5)).map(car => (
+                    <label key={car} className="services-filters__checkbox-label">
+                      <input
+                          checked={filters.carrera.includes(car)}
+                          onChange={() => handleArrayFilterChange('carrera', car)}
+                          type="checkbox"
+                      />
+                      {car}
+                    </label>
+                ))}
+              </div>
+
+              {CAREER_OPTIONS.length > 5 && (
+                  <button
+                      className="services-filters__see-more"
+                      onClick={() => setShowAllCarreras(!showAllCarreras)}
+                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {showAllCarreras ? 'Ver menos' : 'Ver más'}
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        className="w-4 h-4"
+                        style={{ transform: showAllCarreras ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}
+                    >
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+              )}
+            </div>
+
+            <hr className="services-filters__divider" />
+
+            <div>
+              <h4 className="services-filters__section-title">Rating mínimo</h4>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                {[1, 2, 3, 4, 5].map((value) => {
+                  const currentRatingMin = Number(filters.ratingMin) || 0;
+                  const displayRating = hoverRating || currentRatingMin;
+                  const filled = displayRating >= value;
+                  const half = displayRating >= value - 0.5 && displayRating < value;
+
+                  return (
+                      <button
+                          key={value}
+                          type="button"
+                          onMouseMove={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            const hoveredHalf = (event.clientX - rect.left) < rect.width / 2;
+                            setHoverRating(hoveredHalf ? value - 0.5 : value);
+                          }}
+                          onMouseLeave={() => setHoverRating(0)}
+                          onClick={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            const clickedHalf = (event.clientX - rect.left) < rect.width / 2;
+                            const finalValue = clickedHalf ? value - 0.5 : value;
+                            handleFilterChange('ratingMin', currentRatingMin === finalValue ? '' : finalValue.toString());
+                          }}
+                          style={{
+                            position: 'relative',
+                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                            width: '28px', height: '28px', fontSize: '28px', lineHeight: '1'
+                          }}
+                          aria-label={`${value} estrellas`}
+                          title={`${value} estrellas o más`}
+                      >
+                        <span style={{ position: 'absolute', inset: 0, color: '#e5e7eb' }}>★</span>
+
+                        <span
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              color: '#f5b301',
+                              overflow: 'hidden',
+                              clipPath: half ? 'inset(0 50% 0 0)' : filled ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)',
+                              transition: 'clip-path 0.1s'
+                            }}
+                        >
+                        ★
+                      </span>
+                      </button>
+                  );
+                })}
+              </div>
+              <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '6px', marginBottom: '4px' }}>
+                {filters.ratingMin ? `${Number(filters.ratingMin).toFixed(1).replace('.0', '')} estrellas o más` : 'Cualquier calificación'}
+              </p>
             </div>
 
             <button className="services-filters__reset" onClick={handleResetFilters}>
@@ -219,7 +390,6 @@ export default function Services() {
             </button>
           </div>
 
-          {/* CONTENIDO */}
           <div className="services-content">
             <div className="services-content__sort">
               <span className="services-content__sort-label">Ordenar por:</span>
@@ -246,7 +416,10 @@ export default function Services() {
                   {servicios.map((srv) => {
                     const author = srv.publicacion?.autor || {};
                     const isFeatured = srv.es_destacada && (!srv.destacada_hasta || new Date(srv.destacada_hasta) > new Date());
+
+                    const isAdmin = currentUser?.rol === 'admin';
                     const isOwner = currentUser && (author.id === currentUser.id || srv.publicacion?.autor_id === currentUser.id);
+                    const canEdit = isOwner || isAdmin;
 
                     return (
                         <div key={srv.id} className="service-card">
@@ -254,7 +427,8 @@ export default function Services() {
                             {isFeatured && (
                                 <span className="service-card__featured-badge">Destacado</span>
                             )}
-                            {isOwner && (
+
+                            {canEdit && (
                                 <div className="service-card__owner-actions">
                                   <button className="service-card__action-btn service-card__action-btn--edit" onClick={(e) => handleEditService(e, srv.id)} title="Editar">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -268,12 +442,11 @@ export default function Services() {
                                   </button>
                                 </div>
                             )}
-                            <img src={DEFAULT_SERVICE_IMAGE} alt={srv.titulo} className="service-card__image" />
+                            <img src={srv.url_portada || DEFAULT_SERVICE_IMAGE} alt={srv.titulo} className="service-card__image" />
                           </div>
 
                           <div className="service-card__body">
 
-                            {/* AQUÍ SE INTEGRA EL CAMBIO DE LA FOTO DEL PERFIL */}
                             <div className="service-card__avatar-wrapper">
                               {author.foto_perfil ? (
                                   <img

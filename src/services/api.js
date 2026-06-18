@@ -80,7 +80,6 @@ export const authApi = {
     return parseApiResponse(response);
   },
 
-  // 👇 AÑADE ESTE NUEVO MÉTODO 👇
   async verifyEmail(token) {
     const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
       method: 'POST',
@@ -116,6 +115,34 @@ export const usersApi = {
   },
 };
 
+// 👇 AQUÍ ESTÁ EL MÉTODO DE SUBIDA DE IMÁGENES QUE FALTABA 👇
+export const uploadApi = {
+  async uploadImage(file, token) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(`${API_BASE_URL}/upload`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        // FETCH detecta automáticamente el boundary del FormData, NO pasar Content-Type
+      },
+      body: formData,
+    });
+
+    const data = await parseApiResponse(response);
+
+    // Obtiene tu dominio (localhost:5000 o infcee.cl)
+    let domain = '';
+    if (API_BASE_URL.startsWith('http')) {
+      const urlObj = new URL(API_BASE_URL);
+      domain = urlObj.origin;
+    }
+
+    return { url: domain + data.url };
+  }
+};
+
 export const servicesApi = {
   async list(params = {}) {
     const response = await fetch(`${API_BASE_URL}/services${buildQuery(params)}`);
@@ -139,10 +166,9 @@ export const servicesApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Método para actualizar servicio
   async update(id, data, token) {
     const response = await fetch(`${API_BASE_URL}/services/${id}`, {
-      method: 'PUT', // o PATCH, dependiendo de tu backend
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
@@ -152,9 +178,8 @@ export const servicesApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Método para eliminar servicio
   async delete(id) {
-    const token = localStorage.getItem('token'); // Rescatamos el token automáticamente
+    const token = localStorage.getItem('token');
     const response = await fetch(`${API_BASE_URL}/services/${id}`, {
       method: 'DELETE',
       headers: {
@@ -188,10 +213,9 @@ export const productsApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Método para actualizar producto
   async update(id, data, token) {
     const response = await fetch(`${API_BASE_URL}/products/${id}`, {
-      method: 'PUT', // o PATCH, dependiendo de tu backend
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
@@ -201,9 +225,8 @@ export const productsApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Método para eliminar producto
   async delete(id) {
-    const token = localStorage.getItem('token'); // Rescatamos el token automáticamente
+    const token = localStorage.getItem('token');
     const response = await fetch(`${API_BASE_URL}/products/${id}`, {
       method: 'DELETE',
       headers: {
@@ -343,8 +366,6 @@ export const reviewsApi = {
   },
 };
 
-// ... Todo el código previo de api.js se mantiene igual
-
 export const adminApi = {
   async listUsers(token) {
     const response = await fetch(`${API_BASE_URL}/admin/users`, {
@@ -365,7 +386,6 @@ export const adminApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Editar un usuario
   async updateUser(id, data, token) {
     const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
       method: 'PUT',
@@ -378,7 +398,6 @@ export const adminApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Eliminar un usuario
   async deleteUser(id, token) {
     const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
       method: 'DELETE',
@@ -418,7 +437,6 @@ export const adminApi = {
     return parseApiResponse(response);
   },
 
-  // NUEVO: Eliminar publicación
   async deletePublication(id, token) {
     const response = await fetch(`${API_BASE_URL}/admin/publications/${id}`, {
       method: 'DELETE',
@@ -440,31 +458,4 @@ export const adminApi = {
     });
     return parseApiResponse(response);
   },
-};
-// Añade esto al final de tu src/services/api.js
-export const uploadApi = {
-  async uploadImage(file, token) {
-    const formData = new FormData();
-    formData.append('image', file);
-
-    const response = await fetch(`${API_BASE_URL}/upload`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        // ATENCIÓN: NO se debe enviar 'Content-Type' aquí, fetch lo calcula automáticamente para FormData
-      },
-      body: formData,
-    });
-
-    const data = await parseApiResponse(response);
-
-    // Construimos la URL absoluta dependiendo de si estás en local o producción
-    let domain = '';
-    if (API_BASE_URL.startsWith('http')) {
-      const urlObj = new URL(API_BASE_URL);
-      domain = urlObj.origin; // Extrae el 'http://localhost:5000' o 'https://infcee.cl'
-    }
-
-    return { url: domain + data.url };
-  }
 };

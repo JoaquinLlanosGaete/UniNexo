@@ -133,13 +133,11 @@ const getProducts = async (req, res, next) => {
 
     const order = [];
 
-    // Ahora el orden depende 100% de la selección del usuario
     if (sort === 'price_asc') {
       order.push(['precio', 'ASC']);
     } else if (sort === 'price_desc') {
       order.push(['precio', 'DESC']);
     } else {
-      // Si no es por precio, aplicamos el orden por defecto (Destacados + Recientes)
       const featuredOrder = buildFeaturedOrder(sequelize);
       order.push(...featuredOrder);
       order.push([{ model: Publicacion, as: 'publicacion' }, 'fecha_publicacion', 'DESC']);
@@ -259,7 +257,7 @@ const getProductById = async (req, res, next) => {
 const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { titulo, descripcion, categoria, materia, precio, estado_articulo, es_destacada, destacada_hasta } = req.body;
+    const { titulo, descripcion, categoria, materia, precio, estado_articulo, es_destacada, destacada_hasta, imagenes } = req.body;
     const estadoArticuloNormalizado = estado_articulo ? normalizeEstadoArticulo(estado_articulo) : undefined;
 
     const product = await ProductoMarketplace.findOne({
@@ -271,8 +269,8 @@ const updateProduct = async (req, res, next) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.publicacion.usuario_id !== req.user.id) {
-      return res.status(403).json({ message: 'You can only edit your own products' });
+    if (product.publicacion.usuario_id !== req.user.id && req.user.rol !== 'admin') {
+      return res.status(403).json({ message: 'You do not have permission to edit this product' });
     }
 
     await product.update({
@@ -288,6 +286,22 @@ const updateProduct = async (req, res, next) => {
       es_destacada: typeof es_destacada === 'boolean' ? es_destacada : product.publicacion.es_destacada,
       destacada_hasta: destacada_hasta !== undefined ? destacada_hasta : product.publicacion.destacada_hasta,
     });
+
+    if (Array.isArray(imagenes)) {
+      await ImagenPublicacion.destroy({
+        where: { publicacion_id: id }
+      });
+
+      if (imagenes.length > 0) {
+        const nuevasImagenes = imagenes.map((url, index) => ({
+          publicacion_id: id,
+          url_imagen: typeof url === 'string' ? url : url.url_imagen,
+          es_principal: index === 0
+        }));
+
+        await ImagenPublicacion.bulkCreate(nuevasImagenes);
+      }
+    }
 
     res.json({
       message: 'Product updated successfully',
@@ -312,10 +326,14 @@ const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const publicacion = await Publicacion.findOne({ where: { id, usuario_id: req.user.id, tipo: 'marketplace' } });
+    const publicacion = await Publicacion.findOne({ where: { id, tipo: 'marketplace' } });
 
     if (!publicacion) {
-      return res.status(404).json({ message: 'Product not found or not owned by user' });
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    if (publicacion.usuario_id !== req.user.id && req.user.rol !== 'admin') {
+      return res.status(403).json({ message: 'Not owned by user' });
     }
 
     await publicacion.update({ estado: 'inactiva' });

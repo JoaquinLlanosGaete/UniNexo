@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
 import { servicesApi, messagesApi, savedApi, reviewsApi } from '../services/api';
-
-const IMAGES = [
-  'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?q=80&w=1000&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1555099962-4199c345e5dd?q=80&w=1000&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1542831371-29b0f74f9713?q=80&w=1000&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=1000&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?q=80&w=1000&auto=format&fit=crop',
-];
 
 export default function ServiceDetail() {
   const [imagenActiva, setImagenActiva] = useState(0);
@@ -31,28 +23,28 @@ export default function ServiceDetail() {
   useEffect(() => {
     let mounted = true;
     servicesApi.get(id)
-      .then((res) => {
-        if (!mounted) return;
-        setService(res.service || res);
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setError(err.message || 'Error al cargar servicio');
-      })
-      .finally(() => {
-        if (!mounted) return;
-        setLoading(false);
-      });
+        .then((res) => {
+          if (!mounted) return;
+          setService(res.service || res);
+        })
+        .catch((err) => {
+          if (!mounted) return;
+          setError(err.message || 'Error al cargar servicio');
+        })
+        .finally(() => {
+          if (!mounted) return;
+          setLoading(false);
+        });
 
     reviewsApi.list(id)
-      .then((res) => {
-        if (!mounted) return;
-        setReviews(res.reviews || []);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setReviews([]);
-      });
+        .then((res) => {
+          if (!mounted) return;
+          setReviews(res.reviews || []);
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setReviews([]);
+        });
 
     return () => { mounted = false; };
   }, [id]);
@@ -185,12 +177,15 @@ export default function ServiceDetail() {
   }
 
   const author = service?.publicacion?.autor || {};
-  const currentUser = typeof window !== 'undefined'
-    ? JSON.parse(localStorage.getItem('user') || 'null')
-    : null;
+  const currentUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user') || 'null') : null;
   const myReview = reviews.find((review) => review.evaluador_id === currentUser?.id);
-  const serviceImages = service?.publicacion?.imagenes || [];
-  const activeImage = serviceImages[imagenActiva]?.url_imagen || IMAGES[imagenActiva];
+
+  // Extraemos las imágenes verdaderas. Si no hay, dejamos un array vacío (ya no hay IMAGES estáticas)
+  const serviceImages = service?.publicacion?.imagenes?.length > 0
+      ? service.publicacion.imagenes
+      : (service?.url_portada ? [{ url_imagen: service.url_portada }] : []);
+
+  const activeImage = serviceImages[imagenActiva]?.url_imagen;
   const isFeatured = service?.es_destacada && (!service?.destacada_hasta || new Date(service.destacada_hasta) > new Date());
   const reviewRating = hoverRating || Number(reviewForm.estrellas);
 
@@ -205,274 +200,293 @@ export default function ServiceDetail() {
     const half = reviewRating >= value - 0.5 && reviewRating < value;
 
     return (
-      <button
-        key={value}
-        type="button"
-        onMouseMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const hoveredHalf = (event.clientX - rect.left) < rect.width / 2;
-          setHoverRating(hoveredHalf ? value - 0.5 : value);
-        }}
-        onMouseLeave={() => setHoverRating(0)}
-        onClick={(event) => handleStarClick(event, value)}
-        className="relative w-12 h-12 text-4xl leading-none"
-        aria-label={`${value} estrellas`}
-      >
-        <span className="absolute inset-0 text-gray-300">★</span>
-        <span
-          className={`absolute inset-0 overflow-hidden ${filled ? 'text-[#f5b301]' : half ? 'text-[#f5b301]' : 'text-transparent'}`}
-          style={half ? { clipPath: 'inset(0 50% 0 0)' } : filled ? { clipPath: 'inset(0 0 0 0)' } : undefined}
+        <button
+            key={value}
+            type="button"
+            onMouseMove={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              const hoveredHalf = (event.clientX - rect.left) < rect.width / 2;
+              setHoverRating(hoveredHalf ? value - 0.5 : value);
+            }}
+            onMouseLeave={() => setHoverRating(0)}
+            onClick={(event) => handleStarClick(event, value)}
+            className="relative w-12 h-12 text-4xl leading-none"
+            aria-label={`${value} estrellas`}
         >
+          <span className="absolute inset-0 text-gray-300">★</span>
+          <span
+              className={`absolute inset-0 overflow-hidden ${filled ? 'text-[#f5b301]' : half ? 'text-[#f5b301]' : 'text-transparent'}`}
+              style={half ? { clipPath: 'inset(0 50% 0 0)' } : filled ? { clipPath: 'inset(0 0 0 0)' } : undefined}
+          >
           ★
         </span>
-      </button>
+        </button>
     );
   };
   return (
-    <div className="min-h-screen bg-white font-sans text-gray-800">
-      <AppHeader showSearch={true} current="services" />
+      <div className="min-h-screen bg-white font-sans text-gray-800">
+        <AppHeader showSearch={true} current="services" />
 
-      <div className="w-full bg-[#f4f4f2] border-b border-gray-200">
-        <div className="max-w-[1200px] mx-auto px-8 py-10 flex items-center justify-center gap-6">
-          <h2 className="text-[42px] font-bold text-[#355872] tracking-tight">Detalle del Servicio</h2>
-        </div>
-      </div>
-
-      <main className="max-w-[1200px] mx-auto px-8 flex items-start gap-10 pt-16 pb-20">
-        <div className="w-[65%]">
-          <div className="flex gap-4 h-[420px]">
-            <div className="flex flex-col gap-3 w-20 overflow-y-auto no-scrollbar pb-2">
-              {(serviceImages.length > 0 ? serviceImages : IMAGES).map((img, idx) => {
-                const imageUrl = serviceImages.length > 0 ? img.url_imagen : img;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setImagenActiva(idx)}
-                    className={`w-full aspect-square rounded-xl overflow-hidden cursor-pointer transition-all border-2 ${imagenActiva === idx ? 'border-[#355872] scale-95 shadow-md' : 'border-transparent hover:opacity-80'}`}>
-                    <img src={imageUrl} alt={`Miniatura ${idx}`} className="w-full h-full object-cover" />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex-1 bg-slate-100 rounded-3xl overflow-hidden shadow-sm">
-              <img src={activeImage} alt="Servicio principal" className="w-full h-full object-cover transition-opacity duration-300" />
-            </div>
+        <div className="w-full bg-[#f4f4f2] border-b border-gray-200">
+          <div className="max-w-[1200px] mx-auto px-8 py-10 flex items-center justify-center gap-6">
+            <h2 className="text-[42px] font-bold text-[#355872] tracking-tight">Detalle del Servicio</h2>
           </div>
+        </div>
 
-          <div className="mt-10 pr-4">
-            {isFeatured && (
-              <div className="mb-4 inline-flex rounded-full bg-[#355872] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
-                Destacado
-              </div>
-            )}
-            <h3 className="text-2xl font-bold text-[#355872] mb-4 tracking-tight">{service?.titulo || 'Servicio'}</h3>
-            <p className="text-gray-600 text-[15px] leading-relaxed mb-6">{service?.descripcion || 'No hay descripción disponible.'}</p>
+        <main className="max-w-[1200px] mx-auto px-8 flex items-start gap-10 pt-16 pb-20">
+          <div className="w-[65%]">
 
-            <div className="grid grid-cols-2 gap-4 mb-10">
-              <div className="bg-[#f9fafb] p-5 rounded-3xl border border-gray-100">
-                <p className="text-sm font-semibold text-gray-500 mb-2">Materia</p>
-                <p className="font-bold text-[#355872]">{service?.materia || 'General'}</p>
-              </div>
-              <div className="bg-[#f9fafb] p-5 rounded-3xl border border-gray-100">
-                <p className="text-sm font-semibold text-gray-500 mb-2">Disponibilidad</p>
-                <p className="font-bold text-[#355872]">{service?.disponibilidad_horaria || 'No especificado'}</p>
-              </div>
-            </div>
-
-            <div className="mt-8 bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-sm font-semibold text-gray-500">Reseñas</p>
-                  <p className="text-xs text-gray-400">{reviews.length} reseña{reviews.length === 1 ? '' : 's'}</p>
-                </div>
-              </div>
-              {reviews.length === 0 ? (
-                <p className="text-gray-500">Aún no hay reseñas para este servicio.</p>
-              ) : (
-                <div className="space-y-4">
-                  {reviews.map((review) => {
-                    const reviewAuthor = review.evaluador || {};
-                    const reviewAuthorName = reviewAuthor.nombre || 'Usuario';
-                    const reviewAuthorCareer = reviewAuthor.carrera || 'Sin carrera';
-                    const reviewAuthorImage = reviewAuthor.foto_perfil;
-                    const canEditReview = currentUser?.id && review.evaluador_id === currentUser.id;
-
-                    return (
-                    <div key={review.id} className="rounded-3xl bg-[#f8fafc] p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full overflow-hidden bg-white border border-gray-200 flex items-center justify-center text-xs font-bold text-[#355872]">
-                            {reviewAuthorImage ? (
-                              <img src={reviewAuthorImage} alt={reviewAuthorName} className="w-full h-full object-cover" />
-                            ) : (
-                              reviewAuthorName.slice(0, 2).toUpperCase()
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-[#355872]">{reviewAuthorName}</p>
-                            <p className="text-xs text-gray-500">{reviewAuthorCareer}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm text-[#4b5563]">{review.estrellas} ★</span>
-                          {canEditReview ? (
-                            <button
-                              type="button"
-                              onClick={() => startEditReview(review)}
-                              className="text-xs font-semibold text-[#355872] hover:underline"
-                            >
-                              Editar
-                            </button>
-                          ) : null}
-                        </div>
+            {/* LÓGICA CONDICIONAL: SI HAY IMÁGENES SE MUESTRA EL CAROUSEL, SI NO, UN PLACEHOLDER */}
+            {serviceImages.length > 0 ? (
+                <div className="flex gap-4 h-[420px]">
+                  {serviceImages.length > 1 && (
+                      <div className="flex flex-col gap-3 w-20 overflow-y-auto no-scrollbar pb-2">
+                        {serviceImages.map((img, idx) => {
+                          return (
+                              <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => setImagenActiva(idx)}
+                                  className={`w-full aspect-square rounded-xl overflow-hidden cursor-pointer transition-all border-2 ${imagenActiva === idx ? 'border-[#355872] scale-95 shadow-md' : 'border-transparent hover:opacity-80'}`}>
+                                <img src={img.url_imagen} alt={`Miniatura ${idx}`} className="w-full h-full object-cover" />
+                              </button>
+                          );
+                        })}
                       </div>
-                      <p className="text-sm text-gray-600">{review.comentario || 'Sin comentario adicional.'}</p>
-                    </div>
-                    );
-                  })}
+                  )}
+                  <div className="flex-1 bg-slate-100 rounded-3xl overflow-hidden shadow-sm">
+                    <img src={activeImage} alt="Servicio principal" className="w-full h-full object-cover transition-opacity duration-300" />
+                  </div>
                 </div>
-              )}
+            ) : (
+                <div className="w-full h-[320px] bg-[#fcfdfa] border border-gray-200 rounded-3xl flex flex-col items-center justify-center text-gray-400 shadow-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 mb-4 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <p className="text-sm font-medium">El autor no ha proporcionado imágenes.</p>
+                </div>
+            )}
 
-              {reviewEdit && (
-                <div className="mt-6 rounded-3xl border border-gray-200 bg-[#fcfdfa] p-4">
-                  <h4 className="text-sm font-semibold text-[#355872] mb-3">Editar reseña</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1" role="radiogroup" aria-label="Editar calificación">
-                      {[1, 2, 3, 4, 5].map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          onMouseMove={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            const hoveredHalf = (event.clientX - rect.left) < rect.width / 2;
-                            setReviewEditHover(hoveredHalf ? value - 0.5 : value);
-                          }}
-                          onMouseLeave={() => setReviewEditHover(null)}
-                          onClick={(event) => {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            const clickedHalf = (event.clientX - rect.left) < rect.width / 2;
-                            setReviewEditForm((current) => ({ ...current, estrellas: clickedHalf ? value - 0.5 : value }));
-                            setReviewEditHover(null);
-                          }}
-                          className="relative w-12 h-12 text-4xl leading-none"
-                          aria-label={`${value} estrellas`}
-                        >
-                          <span className="absolute inset-0 text-gray-300">★</span>
-                          <span
-                            className={`absolute inset-0 overflow-hidden ${(reviewEditHover ?? reviewEditForm.estrellas) >= value ? 'text-[#f5b301]' : (reviewEditHover ?? reviewEditForm.estrellas) >= value - 0.5 ? 'text-[#f5b301]' : 'text-transparent'}`}
-                            style={(reviewEditHover ?? reviewEditForm.estrellas) >= value - 0.5 && (reviewEditHover ?? reviewEditForm.estrellas) < value ? { clipPath: 'inset(0 50% 0 0)' } : (reviewEditHover ?? reviewEditForm.estrellas) >= value ? { clipPath: 'inset(0 0 0 0)' } : undefined}
-                          >
+            <div className="mt-10 pr-4">
+              {isFeatured && (
+                  <div className="mb-4 inline-flex rounded-full bg-[#355872] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
+                    Destacado
+                  </div>
+              )}
+              <h3 className="text-2xl font-bold text-[#355872] mb-4 tracking-tight">{service?.titulo || 'Servicio'}</h3>
+              <p className="text-gray-600 text-[15px] leading-relaxed mb-6">{service?.descripcion || 'No hay descripción disponible.'}</p>
+
+              <div className="grid grid-cols-2 gap-4 mb-10">
+                <div className="bg-[#f9fafb] p-5 rounded-3xl border border-gray-100">
+                  <p className="text-sm font-semibold text-gray-500 mb-2">Materia</p>
+                  <p className="font-bold text-[#355872]">{service?.materia || 'General'}</p>
+                </div>
+                <div className="bg-[#f9fafb] p-5 rounded-3xl border border-gray-100">
+                  <p className="text-sm font-semibold text-gray-500 mb-2">Disponibilidad</p>
+                  <p className="font-bold text-[#355872]">{service?.disponibilidad_horaria || 'No especificado'}</p>
+                </div>
+              </div>
+
+              <div className="mt-8 bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-500">Reseñas</p>
+                    <p className="text-xs text-gray-400">{reviews.length} reseña{reviews.length === 1 ? '' : 's'}</p>
+                  </div>
+                </div>
+                {reviews.length === 0 ? (
+                    <p className="text-gray-500">Aún no hay reseñas para este servicio.</p>
+                ) : (
+                    <div className="space-y-4">
+                      {reviews.map((review) => {
+                        const reviewAuthor = review.evaluador || {};
+                        const reviewAuthorName = reviewAuthor.nombre || 'Usuario';
+                        const reviewAuthorCareer = reviewAuthor.carrera || 'Sin carrera';
+                        const reviewAuthorImage = reviewAuthor.foto_perfil;
+                        const canEditReview = currentUser?.id && review.evaluador_id === currentUser.id;
+
+                        return (
+                            <div key={review.id} className="rounded-3xl bg-[#f8fafc] p-4">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-full overflow-hidden bg-white border border-gray-200 flex items-center justify-center text-xs font-bold text-[#355872]">
+                                    {reviewAuthorImage ? (
+                                        <img src={reviewAuthorImage} alt={reviewAuthorName} className="w-full h-full object-cover" />
+                                    ) : (
+                                        reviewAuthorName.slice(0, 2).toUpperCase()
+                                    )}
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-[#355872]">{reviewAuthorName}</p>
+                                    <p className="text-xs text-gray-500">{reviewAuthorCareer}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-sm text-[#4b5563]">{review.estrellas} ★</span>
+                                  {canEditReview ? (
+                                      <button
+                                          type="button"
+                                          onClick={() => startEditReview(review)}
+                                          className="text-xs font-semibold text-[#355872] hover:underline"
+                                      >
+                                        Editar
+                                      </button>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <p className="text-sm text-gray-600">{review.comentario || 'Sin comentario adicional.'}</p>
+                            </div>
+                        );
+                      })}
+                    </div>
+                )}
+
+                {reviewEdit && (
+                    <div className="mt-6 rounded-3xl border border-gray-200 bg-[#fcfdfa] p-4">
+                      <h4 className="text-sm font-semibold text-[#355872] mb-3">Editar reseña</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-1" role="radiogroup" aria-label="Editar calificación">
+                          {[1, 2, 3, 4, 5].map((value) => (
+                              <button
+                                  key={value}
+                                  type="button"
+                                  onMouseMove={(event) => {
+                                    const rect = event.currentTarget.getBoundingClientRect();
+                                    const hoveredHalf = (event.clientX - rect.left) < rect.width / 2;
+                                    setReviewEditHover(hoveredHalf ? value - 0.5 : value);
+                                  }}
+                                  onMouseLeave={() => setReviewEditHover(null)}
+                                  onClick={(event) => {
+                                    const rect = event.currentTarget.getBoundingClientRect();
+                                    const clickedHalf = (event.clientX - rect.left) < rect.width / 2;
+                                    setReviewEditForm((current) => ({ ...current, estrellas: clickedHalf ? value - 0.5 : value }));
+                                    setReviewEditHover(null);
+                                  }}
+                                  className="relative w-12 h-12 text-4xl leading-none"
+                                  aria-label={`${value} estrellas`}
+                              >
+                                <span className="absolute inset-0 text-gray-300">★</span>
+                                <span
+                                    className={`absolute inset-0 overflow-hidden ${(reviewEditHover ?? reviewEditForm.estrellas) >= value ? 'text-[#f5b301]' : (reviewEditHover ?? reviewEditForm.estrellas) >= value - 0.5 ? 'text-[#f5b301]' : 'text-transparent'}`}
+                                    style={(reviewEditHover ?? reviewEditForm.estrellas) >= value - 0.5 && (reviewEditHover ?? reviewEditForm.estrellas) < value ? { clipPath: 'inset(0 50% 0 0)' } : (reviewEditHover ?? reviewEditForm.estrellas) >= value ? { clipPath: 'inset(0 0 0 0)' } : undefined}
+                                >
                             ★
                           </span>
+                              </button>
+                          ))}
+                        </div>
+                        <textarea
+                            value={reviewEditForm.comentario}
+                            onChange={(event) => setReviewEditForm((current) => ({ ...current, comentario: event.target.value }))}
+                            onKeyDown={handleReviewTextareaKeyDown}
+                            rows={3}
+                            maxLength={500}
+                            className="w-full rounded-3xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE] resize-none"
+                        />
+                        <div className="flex justify-end gap-3">
+                          <button
+                              type="button"
+                              onClick={() => setReviewEdit(null)}
+                              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                              type="button"
+                              onClick={handleUpdateReview}
+                              disabled={reviewEditSaving}
+                              className="rounded-xl bg-[#355872] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                          >
+                            {reviewEditSaving ? 'Guardando...' : 'Guardar cambios'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                )}
+
+                {!myReview && (
+                    <div className="mt-6 border-t border-gray-100 pt-6">
+                      <h4 className="text-sm font-semibold text-[#355872] mb-3">Dejar reseña</h4>
+                      {reviewError && <p className="text-sm text-red-600 mb-3">{reviewError}</p>}
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-1" role="radiogroup" aria-label="Calificación">
+                          {[1, 2, 3, 4, 5].map((value) => renderStarButton(value))}
+                        </div>
+                        <p className="text-xs text-gray-500">Valor seleccionado: {reviewRating.toFixed(1).replace('.0', '')} estrellas</p>
+                        <textarea
+                            value={reviewForm.comentario}
+                            onChange={(event) => setReviewForm((current) => ({ ...current, comentario: event.target.value }))}
+                            onKeyDown={handleReviewTextareaKeyDown}
+                            rows={3}
+                            maxLength={500}
+                            placeholder="Escribe un comentario opcional"
+                            className="w-full rounded-3xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE] resize-none"
+                        />
+                        <button
+                            onClick={handleCreateReview}
+                            disabled={reviewSaving}
+                            className="rounded-xl bg-[#355872] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2a465c] disabled:opacity-60"
+                        >
+                          {reviewSaving ? 'Guardando...' : 'Publicar reseña'}
                         </button>
-                      ))}
+                      </div>
                     </div>
-                    <textarea
-                      value={reviewEditForm.comentario}
-                      onChange={(event) => setReviewEditForm((current) => ({ ...current, comentario: event.target.value }))}
-                      onKeyDown={handleReviewTextareaKeyDown}
-                      rows={3}
-                      maxLength={500}
-                      className="w-full rounded-3xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE] resize-none"
-                    />
-                    <div className="flex justify-end gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setReviewEdit(null)}
-                        className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleUpdateReview}
-                        disabled={reviewEditSaving}
-                        className="rounded-xl bg-[#355872] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                      >
-                        {reviewEditSaving ? 'Guardando...' : 'Guardar cambios'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
 
-              {!myReview && (
-                <div className="mt-6 border-t border-gray-100 pt-6">
-                  <h4 className="text-sm font-semibold text-[#355872] mb-3">Dejar reseña</h4>
-                  {reviewError && <p className="text-sm text-red-600 mb-3">{reviewError}</p>}
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-1" role="radiogroup" aria-label="Calificación">
-                      {[1, 2, 3, 4, 5].map((value) => renderStarButton(value))}
+              <div className="space-y-3 mt-8">
+                <Link
+                    to={author.id ? `/users/${author.id}` : '#'}
+                    className="block bg-[#fcfdfa] border border-gray-200 rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
+                >
+                  <p className="text-sm text-gray-500 mb-2">Publicado por</p>
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-full overflow-hidden bg-[#355872] flex items-center justify-center text-white font-bold text-lg border border-gray-200 shrink-0">
+                      {author.foto_perfil ? (
+                          <img src={author.foto_perfil} alt={author.nombre} className="w-full h-full object-cover" />
+                      ) : (
+                          author.nombre ? author.nombre.slice(0, 2).toUpperCase() : 'NA'
+                      )}
                     </div>
-                    <p className="text-xs text-gray-500">Valor seleccionado: {reviewRating.toFixed(1).replace('.0', '')} estrellas</p>
-                    <textarea
-                      value={reviewForm.comentario}
-                      onChange={(event) => setReviewForm((current) => ({ ...current, comentario: event.target.value }))}
-                      onKeyDown={handleReviewTextareaKeyDown}
-                      rows={3}
-                      maxLength={500}
-                      placeholder="Escribe un comentario opcional"
-                      className="w-full rounded-3xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#7AAACE] resize-none"
-                    />
-                    <button
-                      onClick={handleCreateReview}
-                      disabled={reviewSaving}
-                      className="rounded-xl bg-[#355872] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2a465c] disabled:opacity-60"
-                    >
-                      {reviewSaving ? 'Guardando...' : 'Publicar reseña'}
-                    </button>
+                    <div>
+                      <p className="font-bold text-[#355872] group-hover:underline transition-colors">{author.nombre || 'Tutor'}</p>
+                      <p className="text-[12px] text-gray-500">{author.carrera || 'Freelance'}</p>
+                      <p className="text-[12px] text-gray-500">Rating {author.rating_avg ?? 'N/A'}</p>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-3">
-              <div className="bg-[#fcfdfa] border border-gray-200 rounded-3xl p-6 shadow-sm">
-                <p className="text-sm text-gray-500 mb-2">Publicado por</p>
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-100">
-                    <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=1000&auto=format&fit=crop" alt={author.nombre} className="w-full h-full object-cover" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-[#355872]">{author.nombre || 'Tutor'}</p>
-                    <p className="text-[12px] text-gray-500">{author.carrera || 'Freelance'}</p>
-                    <p className="text-[12px] text-gray-500">Rating {author.rating_avg ?? 'N/A'}</p>
-                  </div>
-                </div>
+                </Link>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="w-[35%] sticky top-8">
-          <div className="bg-white border border-gray-100 rounded-3xl p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
-            <div className="mb-6">
-              <p className="text-xs text-gray-400 font-medium mb-1">Precio por hora</p>
-              <div className="flex items-baseline gap-1 text-[#355872]">
-                <span className="text-3xl font-black tracking-tight">{service?.precio_hora ? `$${Number(service.precio_hora).toLocaleString('es-CL')}` : '—'}</span>
-                <span className="text-sm font-semibold text-gray-500">/ hora</span>
+          <div className="w-[35%] sticky top-8">
+            <div className="bg-white border border-gray-100 rounded-3xl p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+              <div className="mb-6">
+                <p className="text-xs text-gray-400 font-medium mb-1">Precio por hora</p>
+                <div className="flex items-baseline gap-1 text-[#355872]">
+                  <span className="text-3xl font-black tracking-tight">{service?.precio_hora ? `$${Number(service.precio_hora).toLocaleString('es-CL')}` : '—'}</span>
+                  <span className="text-sm font-semibold text-gray-500">/ hora</span>
+                </div>
+              </div>
+
+              <div className="space-y-3 mb-8">
+                <button onClick={handleContact} className="w-full bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm">
+                  Contactar
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                </button>
+                <button onClick={handleSave} className="w-full bg-white border-2 border-gray-100 hover:border-gray-200 text-gray-500 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+                  Guardar
+                </button>
+              </div>
+
+              <div className="bg-[#fcfdfa] border border-gray-200 rounded-3xl p-6 text-center shadow-sm">
+                <p className="text-sm font-semibold text-[#355872] mb-3">Detalle adicional</p>
+                <p className="text-[13px] text-gray-500">{service?.publicacion?.fecha_publicacion ? new Date(service.publicacion.fecha_publicacion).toLocaleDateString('es-CL') : 'Fecha no disponible'}</p>
               </div>
             </div>
-
-            <div className="space-y-3 mb-8">
-              <button onClick={handleContact} className="w-full bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm">
-                Contactar
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-              </button>
-              <button onClick={handleSave} className="w-full bg-white border-2 border-gray-100 hover:border-gray-200 text-gray-500 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
-                Guardar
-              </button>
-            </div>
-
-            <div className="bg-[#fcfdfa] border border-gray-200 rounded-3xl p-6 text-center shadow-sm">
-              <p className="text-sm font-semibold text-[#355872] mb-3">Detalle adicional</p>
-              <p className="text-[13px] text-gray-500">{service?.publicacion?.fecha_publicacion ? new Date(service.publicacion.fecha_publicacion).toLocaleDateString('es-CL') : 'Fecha no disponible'}</p>
-            </div>
           </div>
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
   );
 }

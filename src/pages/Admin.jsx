@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { adminApi } from '../services/api';
+import { adminApi, uploadApi } from '../services/api';
 import AppHeader from '../components/AppHeader';
+
+import countries from 'i18n-iso-countries';
+import esLocale from 'i18n-iso-countries/langs/es.json';
+import { CAREER_OPTIONS } from '../constants/careers';
+
+countries.registerLocale(esLocale);
+const COUNTRY_OPTIONS = Object.values(countries.getNames('es'));
 
 const DEFAULT_FEATURED_EXPIRY_MS = 7 * 86400000;
 
@@ -23,7 +30,10 @@ export default function Admin() {
 
   // Estados para el Modal de Editar Usuario
   const [editingUser, setEditingUser] = useState(null);
-  const [editForm, setEditForm] = useState({ nombre: '', email: '', rol: '' });
+  const [editForm, setEditForm] = useState({
+    nombre: '', email: '', rol: '', carrera: '', pais: '', bio: '', fecha_nacimiento: '', foto_perfil: '', foto_portada: ''
+  });
+  const [uploading, setUploading] = useState(false);
 
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
@@ -55,7 +65,6 @@ export default function Admin() {
     })();
   }, [load, navigate, token]);
 
-  // Funciones de Usuario
   const updateUserStatus = async (id, estado_usuario) => {
     try {
       await adminApi.updateUserStatus(id, estado_usuario, token);
@@ -79,7 +88,41 @@ export default function Admin() {
 
   const openEditUserModal = (user) => {
     setEditingUser(user);
-    setEditForm({ nombre: user.nombre, email: user.email, rol: user.rol || 'estudiante' });
+    const rawDate = user.fecha_nacimiento || '';
+    const safeDate = rawDate ? String(rawDate).substring(0, 10) : '';
+
+    setEditForm({
+      nombre: user.nombre || '',
+      email: user.email || '',
+      rol: user.rol || 'estudiante',
+      carrera: user.carrera || '',
+      pais: user.pais || '',
+      bio: user.bio || '',
+      fecha_nacimiento: safeDate,
+      foto_perfil: user.foto_perfil || '',
+      foto_portada: user.foto_portada || ''
+    });
+  };
+
+  const handleFileUpload = async (event, fieldName) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('El archivo supera el límite de 5MB.');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const res = await uploadApi.uploadImage(file, token);
+      setEditForm(current => ({ ...current, [fieldName]: res.url }));
+      alert('Imagen subida correctamente.');
+    } catch (err) {
+      alert(err.message || 'Error al subir la imagen');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleEditUserSubmit = async (e) => {
@@ -97,7 +140,6 @@ export default function Admin() {
     }
   };
 
-  // Funciones de Publicación
   const updatePublication = async (id, estado) => {
     try {
       await adminApi.updatePublicationStatus(id, estado, token);
@@ -281,7 +323,7 @@ export default function Admin() {
                               onClick={() => openEditUserModal(user)}
                               className="rounded-xl border border-[#355872] px-3 py-2 text-xs font-semibold text-[#355872] hover:bg-[#f3f8ff]"
                           >
-                            Editar
+                            Editar Perfil
                           </button>
                           <button
                               onClick={() => handleDeleteUser(user.id)}
@@ -314,9 +356,15 @@ export default function Admin() {
                   <tbody>
                   {publications.map((publication) => {
                     const item = publication.servicio || publication.producto || {};
-                    const publicationPath = publication.tipo === 'freelance'
+                    const isService = publication.tipo === 'freelance';
+                    const publicationPath = isService
                         ? `/services/${publication.id}`
                         : `/products/${publication.id}`;
+
+                    const editPath = isService
+                        ? `/edit-service/${publication.id}`
+                        : `/edit-product/${publication.id}`;
+
                     const publicationImage = publication.imagenes?.find((image) => image.es_principal)?.url_imagen
                         || publication.imagenes?.[0]?.url_imagen
                         || item.imagen
@@ -357,6 +405,15 @@ export default function Admin() {
                             >
                               {publication.estado === 'activa' ? 'Desactivar' : 'Activar'}
                             </button>
+
+                            {/* NUEVO: Botón Editar que lleva a la vista de formulario con el ID de la publicación */}
+                            <button
+                                onClick={() => navigate(editPath)}
+                                className="rounded-xl border border-[#355872] px-3 py-2 text-xs font-semibold text-[#355872] hover:bg-[#f3f8ff]"
+                            >
+                              Editar
+                            </button>
+
                             <button
                                 onClick={() => toggleFeatured(publication)}
                                 className="rounded-xl border border-[#355872] px-3 py-2 text-xs font-semibold text-[#355872] hover:bg-[#f3f8ff]"
@@ -380,7 +437,7 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* MODAL DETALLE REPORTE */}
+        {/* MODAL DETALLE REPORTE (Se mantiene igual) */}
         {reportDetail && (
             <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4 py-8">
               <div className="w-full max-w-4xl rounded-3xl bg-white shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90vh]">
@@ -487,12 +544,16 @@ export default function Admin() {
             </div>
         )}
 
-        {/* MODAL EDITAR USUARIO */}
+        {/* MODAL EDITAR USUARIO (AHORA CON TODOS LOS CAMPOS) */}
         {editingUser && (
-            <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4">
-              <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl p-6">
-                <h3 className="text-xl font-bold text-[#355872] mb-4">Editar Usuario</h3>
-                <form onSubmit={handleEditUserSubmit} className="space-y-4">
+            <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4 py-8">
+              <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+                <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-white sticky top-0 z-10">
+                  <h3 className="text-xl font-bold text-[#355872]">Editar Usuario General</h3>
+                  <button onClick={() => setEditingUser(null)} className="text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
+                </div>
+
+                <form onSubmit={handleEditUserSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 py-6 text-left">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
                     <input
@@ -500,7 +561,7 @@ export default function Admin() {
                         required
                         value={editForm.nombre}
                         onChange={(e) => setEditForm({ ...editForm, nombre: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
                     />
                   </div>
                   <div>
@@ -510,7 +571,7 @@ export default function Admin() {
                         required
                         value={editForm.email}
                         onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
                     />
                   </div>
                   <div>
@@ -518,27 +579,100 @@ export default function Admin() {
                     <select
                         value={editForm.rol}
                         onChange={(e) => setEditForm({ ...editForm, rol: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
                     >
                       <option value="estudiante">Estudiante</option>
                       <option value="admin">Administrador</option>
                     </select>
                   </div>
-                  <div className="flex gap-3 justify-end mt-6">
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Carrera</label>
+                    <select
+                        value={editForm.carrera}
+                        onChange={(e) => setEditForm({ ...editForm, carrera: e.target.value })}
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
+                    >
+                      <option value="">Selecciona una carrera</option>
+                      {CAREER_OPTIONS.map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">País</label>
+                    <select
+                        value={editForm.pais}
+                        onChange={(e) => setEditForm({ ...editForm, pais: e.target.value })}
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
+                    >
+                      <option value="">Selecciona un país</option>
+                      {COUNTRY_OPTIONS.map((country) => (
+                          <option key={country} value={country}>{country}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Fecha de nacimiento</label>
+                    <input
+                        type="date"
+                        value={editForm.fecha_nacimiento}
+                        onChange={(e) => setEditForm({ ...editForm, fecha_nacimiento: e.target.value })}
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                    <textarea
+                        value={editForm.bio}
+                        onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
+                        className="w-full p-2 border border-gray-300 rounded-xl outline-none focus:border-[#7AAACE]"
+                        rows="3"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Foto perfil</label>
+                    <input
+                        type="file"
+                        accept="image/jpeg, image/png, image/webp"
+                        onChange={(e) => handleFileUpload(e, 'foto_perfil')}
+                        disabled={uploading || actionLoading}
+                        className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
+                    />
+                    {editForm.foto_perfil && <img src={editForm.foto_perfil} alt="preview" className="mt-2 w-12 h-12 rounded-full object-cover" />}
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Foto portada</label>
+                    <input
+                        type="file"
+                        accept="image/jpeg, image/png, image/webp"
+                        onChange={(e) => handleFileUpload(e, 'foto_portada')}
+                        disabled={uploading || actionLoading}
+                        className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
+                    />
+                    {editForm.foto_portada && <img src={editForm.foto_portada} alt="preview" className="mt-2 h-12 rounded-xl object-cover" />}
+                  </div>
+
+                  <div className="md:col-span-2 flex gap-3 justify-end mt-4">
                     <button
                         type="button"
                         onClick={() => setEditingUser(null)}
-                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-xl"
+                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-xl border border-gray-300"
                         disabled={actionLoading}
                     >
                       Cancelar
                     </button>
                     <button
                         type="submit"
-                        disabled={actionLoading}
+                        disabled={actionLoading || uploading}
                         className="bg-[#355872] text-white px-4 py-2 rounded-xl hover:bg-[#28465d] disabled:opacity-50"
                     >
-                      {actionLoading ? 'Guardando...' : 'Guardar Cambios'}
+                      {actionLoading || uploading ? 'Guardando...' : 'Guardar Cambios'}
                     </button>
                   </div>
                 </form>

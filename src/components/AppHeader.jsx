@@ -98,6 +98,7 @@ export default function AppHeader({ showSearch = true, current = 'home', sticky 
   const initials = user?.nombre?.slice(0, 2).toUpperCase() || 'US';
   const name     = user?.nombre || 'Usuario';
   const isAdmin  = user?.rol === 'admin';
+  const profileImage = user?.foto_perfil; // Extraemos la foto de perfil
 
   return (
       <nav className={`navbar${sticky ? ' navbar--sticky' : ''}${navHidden ? ' navbar--hidden' : ''}`}>
@@ -192,7 +193,16 @@ export default function AppHeader({ showSearch = true, current = 'home', sticky 
                   )}
 
                   <button className="navbar__profile-btn" onClick={() => navigate('/profile')}>
-                    <div className="navbar__avatar">{initials}</div>
+                    <div
+                        className="navbar__avatar"
+                        style={profileImage ? { padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' } : {}}
+                    >
+                      {profileImage ? (
+                          <img src={profileImage} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                          initials
+                      )}
+                    </div>
                     <span className="navbar__username">{name}</span>
                   </button>
 

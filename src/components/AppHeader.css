@@ -29,15 +29,12 @@
   flex-shrink: 0;
 }
 
+/* ── Logo ── */
 .navbar__logo-text {
   font-size: 1.4rem;
-  font-weight: 700;
-  color: #355872;
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
-
-.navbar__logo-text span { color: #7AAACE; }
 
 /* ── Panel: contiene las 3 zonas en fila ── */
 
@@ -429,4 +426,14 @@
 .navbar__search-btn:active svg {
   transform: scale(0.8);
   transition: transform 0.15s ease;
+}
+
+.navbar__logo-text .navbar__logo-uni {
+  font-weight: 700;
+  color: #355872;
+}
+
+.navbar__logo-text .navbar__logo-nexo {
+  font-weight: 400;
+  color: #7AAACE;
 }

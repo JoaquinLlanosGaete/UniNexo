@@ -2,12 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import countries from 'i18n-iso-countries';
 import esLocale from 'i18n-iso-countries/langs/es.json';
-import { authApi, usersApi, uploadApi } from '../services/api';
-import AppHeader from '../components/AppHeader';
-import { CAREER_OPTIONS } from '../constants/careers';
-import { authApi, usersApi } from '../../services/api.js';
-import AppHeader from '../../components/AppHeader.jsx';
-import { CAREER_OPTIONS } from '../../constants/careers.js';
+import { authApi, usersApi, uploadApi } from '../../services/api';
+import AppHeader from '../../components/AppHeader';
+import { CAREER_OPTIONS } from '../../constants/careers';
 import './Profile.css';
 
 countries.registerLocale(esLocale);
@@ -30,25 +27,30 @@ export default function Profile() {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const isOwnProfile = !profileId;
+  const [modalClosing, setModalClosing] = useState(false);
+  const [fileNames, setFileNames] = useState({ foto_perfil: '', foto_portada: '' });
+  const [uploadError, setUploadError] = useState(null);
 
   useEffect(() => {
     let mounted = true;
+
     const forceLogout = () => {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location = '/login';
     };
-    const loadProfile = isOwnProfile
-        ? authApi.getProfile(localStorage.getItem('token')).then((res) => ({ userData: res, source: 'own' }))
-        : usersApi.getById(profileId).then((res) => ({ userData: res.user || res, source: 'public' }));
 
     if (isOwnProfile && !localStorage.getItem('token')) {
       navigate('/login');
       return;
     }
 
+    const loadProfile = isOwnProfile
+        ? authApi.getProfile(localStorage.getItem('token')).then((res) => ({ userData: res, source: 'own' }))
+        : usersApi.getById(profileId).then((res) => ({ userData: res.user || res, source: 'public' }));
+
     loadProfile
-        .then(({ userData, source }) => {
+        .then(({ userData }) => {
           if (!mounted) return null;
           const normalizedUser = userData?.user || userData;
           setUser(normalizedUser);
@@ -68,14 +70,6 @@ export default function Profile() {
 
           const userId = normalizedUser?.id;
           if (!userId) return null;
-
-          if (source === 'own') {
-            return Promise.all([
-              usersApi.getPublications(userId),
-              usersApi.getReviews(userId),
-              usersApi.getActivity(userId),
-            ]);
-          }
 
           return Promise.all([
             usersApi.getPublications(userId),
@@ -113,13 +107,45 @@ export default function Profile() {
     return date.toLocaleDateString('es-CL', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   };
 
+  const handleFileUpload = async (e, field) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+
+    // Validar tamaño antes de subir (5MB = 5 * 1024 * 1024)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setUploadError('El archivo es demasiado grande. Tamaño máximo: 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setFileNames(prev => ({ ...prev, [field]: file.name }));
+    setUploading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const result = await uploadApi.uploadImage(file, token);
+      setForm(current => ({ ...current, [field]: result.url }));
+    } catch (err) {
+      setUploadError(err.message || 'Error al subir imagen');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setModalClosing(true);
+    setTimeout(() => {
+      setModalClosing(false);
+      setEditOpen(false);
+    }, 220);
+  };
+
   const handleSave = async () => {
     const token = localStorage.getItem('token');
     if (!token) return;
-
     setSaving(true);
     setError(null);
-
     try {
       const res = await authApi.updateProfile(form, token);
       setUser(res.user);
@@ -183,13 +209,13 @@ export default function Profile() {
         </div>
 
         <main className="profile-main">
+          {/* COLUMNA IZQUIERDA */}
           <div className="profile-sidebar">
             <div className="profile-avatar">
-              {profileImage ? (
-                  <img src={profileImage} alt="Foto de perfil" />
-              ) : (
-                  user?.nombre?.slice(0, 2).toUpperCase() || 'NA'
-              )}
+              {profileImage
+                  ? <img src={profileImage} alt="Foto de perfil" />
+                  : user?.nombre?.slice(0, 2).toUpperCase() || 'NA'
+              }
             </div>
 
             <h2 className="profile-name">{user?.nombre || 'Nombre Apellido'}</h2>
@@ -202,9 +228,9 @@ export default function Profile() {
             </div>
 
             <div className="profile-badge-row">
-              <span className={`profile-badge ${user?.emailVerified ? 'profile-badge--verified' : 'profile-badge--unverified'}`}>
-                {user?.emailVerified ? 'Email verificado' : 'Email no verificado'}
-              </span>
+            <span className={`profile-badge ${user?.emailVerified ? 'profile-badge--verified' : 'profile-badge--unverified'}`}>
+              {user?.emailVerified ? 'Email verificado' : 'Email no verificado'}
+            </span>
             </div>
 
             <p className="profile-tagline">
@@ -212,14 +238,14 @@ export default function Profile() {
             </p>
 
             <div className="profile-actions">
-              {isOwnProfile ? (
+              {isOwnProfile && (
                   <button onClick={() => setEditOpen(true)} className="profile-edit-btn">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
                     Editar perfil
                   </button>
-              ) : null}
+              )}
             </div>
 
             <div className="profile-info">
@@ -288,6 +314,7 @@ export default function Profile() {
             </div>
           </div>
 
+          {/* COLUMNA CENTRAL: ACTIVIDAD */}
           <div className="profile-activity">
             <h3 className="profile-activity__title">Actividad reciente</h3>
             <div className="profile-activity__list">
@@ -304,17 +331,17 @@ export default function Profile() {
                     <p className="profile-activity-card__empty">Aún no hay publicaciones registradas.</p>
                 )}
               </div>
+
               <div className="profile-activity-card">
                 <p className="profile-activity-card__label">Última reseña recibida</p>
                 {lastReview ? (
                     <div className="profile-review">
                       <div className="profile-review__author">
                         <div className="profile-review__avatar">
-                          {reviewAuthorImage ? (
-                              <img src={reviewAuthorImage} alt={lastReview?.evaluador?.nombre || 'Reseña'} />
-                          ) : (
-                              <span>{reviewAuthorInitials}</span>
-                          )}
+                          {reviewAuthorImage
+                              ? <img src={reviewAuthorImage} alt={lastReview?.evaluador?.nombre || 'Reseña'} />
+                              : <span>{reviewAuthorInitials}</span>
+                          }
                         </div>
                         <div className="profile-review__info">
                           <p className="profile-review__name">{lastReview.evaluador?.nombre || 'Estudiante'}</p>
@@ -350,6 +377,7 @@ export default function Profile() {
             </div>
           </div>
 
+          {/* COLUMNA DERECHA: ESTADÍSTICAS */}
           <div className="profile-stats">
             <div className="profile-stat-card">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -377,14 +405,15 @@ export default function Profile() {
           </div>
         </main>
 
+        {/* MODAL EDITAR PERFIL */}
         {editOpen && isOwnProfile && (
-            <div className="profile-modal-overlay">
-              <div className="profile-modal">
+            <div className={`profile-modal-overlay ${modalClosing ? 'profile-modal-overlay--closing' : ''}`}>
+              <div className={`profile-modal ${modalClosing ? 'profile-modal--closing' : ''}`}>
                 <div className="profile-modal__header">
                   <h3 className="profile-modal__title">Editar perfil</h3>
                   <button
                       type="button"
-                      onClick={() => setEditOpen(false)}
+                      onClick={handleCloseModal}
                       className="profile-modal__close-btn"
                       aria-label="Cerrar"
                   >
@@ -393,67 +422,77 @@ export default function Profile() {
                     </svg>
                   </button>
                 </div>
+
                 <form
                     className="profile-modal__form"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      handleSave();
-                    }}
+                    onSubmit={(e) => { e.preventDefault(); handleSave(); }}
                 >
+                  {/* Bio */}
                   <label className="profile-modal__field--full">
                     <span className="profile-modal__field-label">Bio</span>
                     <textarea
                         value={form.bio}
-                        onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
+                        onChange={(e) => setForm(c => ({ ...c, bio: e.target.value }))}
                         rows={4}
                         className="profile-modal__textarea"
                         placeholder="Escribe una breve presentación"
                     />
                   </label>
 
-                  <label className="block">
-                    <span className="text-sm font-bold text-[#355872]">Foto perfil</span>
-                  <label>
+                  {/* Foto perfil */}
+                  <div>
                     <span className="profile-modal__field-label">Foto perfil</span>
-                    <input
-                        type="file"
-                        accept="image/jpeg, image/png, image/webp"
-                        onChange={(e) => handleFileUpload(e, 'foto_perfil')}
-                        disabled={uploading || saving}
-                        className="mt-2 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
-                        type="text"
-                        value={form.foto_perfil}
-                        onChange={(event) => setForm((current) => ({ ...current, foto_perfil: event.target.value }))}
-                        className="profile-modal__input"
-                        placeholder="URL de foto de perfil"
-                    />
-                  </label>
+                    <div className="profile-modal__file-wrapper">
+                      <label htmlFor="upload-perfil" className="profile-modal__file-btn">
+                        Elegir archivo
+                      </label>
+                      <span className="profile-modal__file-name">
+              {fileNames.foto_perfil || 'No se ha seleccionado ningún archivo'}
+            </span>
+                      <input
+                          id="upload-perfil"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleFileUpload(e, 'foto_perfil')}
+                          disabled={uploading || saving}
+                      />
+                    </div>
+                    {form.foto_perfil && (
+                        <img src={form.foto_perfil} alt="preview perfil"
+                             style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', marginTop: 8 }} />
+                    )}
+                  </div>
 
-                  <label className="block">
-                    <span className="text-sm font-bold text-[#355872]">Foto portada</span>
-                  <label>
+                  {/* Foto portada */}
+                  <div>
                     <span className="profile-modal__field-label">Foto portada</span>
-                    <input
-                        type="text"
-                        value={form.foto_portada}
-                        onChange={(event) => setForm((current) => ({ ...current, foto_portada: event.target.value }))}
-                        className="profile-modal__input"
-                        placeholder="URL de portada"
-                        type="file"
-                        accept="image/jpeg, image/png, image/webp"
-                        onChange={(e) => handleFileUpload(e, 'foto_portada')}
-                        disabled={uploading || saving}
-                        className="mt-2 w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#eaf3f8] file:text-[#355872] hover:file:bg-[#d9e8f0]"
-                    />
-                  </label>
+                    <div className="profile-modal__file-wrapper">
+                      <label htmlFor="upload-portada" className="profile-modal__file-btn">
+                        Elegir archivo
+                      </label>
+                      <span className="profile-modal__file-name">
+              {fileNames.foto_portada || 'No se ha seleccionado ningún archivo'}
+            </span>
+                      <input
+                          id="upload-portada"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleFileUpload(e, 'foto_portada')}
+                          disabled={uploading || saving}
+                      />
+                    </div>
+                    {form.foto_portada && (
+                        <img src={form.foto_portada} alt="preview portada"
+                             style={{ width: '100%', height: 48, objectFit: 'cover', borderRadius: 8, marginTop: 8 }} />
+                    )}
+                  </div>
+
+                  {/* Carrera */}
                   <label>
                     <span className="profile-modal__field-label">Carrera</span>
-
-                  <label className="block">
-                    <span className="text-sm font-bold text-[#355872]">Carrera</span>
                     <select
                         value={form.carrera}
-                        onChange={(event) => setForm((current) => ({ ...current, carrera: event.target.value }))}
+                        onChange={(e) => setForm(c => ({ ...c, carrera: e.target.value }))}
                         className="profile-modal__select"
                     >
                       <option value="">Selecciona una carrera</option>
@@ -462,11 +501,13 @@ export default function Profile() {
                       ))}
                     </select>
                   </label>
+
+                  {/* País */}
                   <label>
                     <span className="profile-modal__field-label">País</span>
                     <select
                         value={form.pais}
-                        onChange={(event) => setForm((current) => ({ ...current, pais: event.target.value }))}
+                        onChange={(e) => setForm(c => ({ ...c, pais: e.target.value }))}
                         className="profile-modal__select"
                     >
                       <option value="">Selecciona un país</option>
@@ -475,30 +516,38 @@ export default function Profile() {
                       ))}
                     </select>
                   </label>
+
+                  {/* Fecha de nacimiento */}
                   <label>
                     <span className="profile-modal__field-label">Fecha de nacimiento</span>
                     <input
                         type="date"
                         value={form.fecha_nacimiento}
-                        onChange={(event) => setForm((current) => ({ ...current, fecha_nacimiento: event.target.value }))}
+                        onChange={(e) => setForm(c => ({ ...c, fecha_nacimiento: e.target.value }))}
                         className="profile-modal__input"
                     />
                   </label>
+
+                  {uploadError && (
+                      <div className="profile-modal__field--full">
+                        <p className="profile-modal__upload-error">{uploadError}</p>
+                      </div>
+                  )}
+
+                  {/* Footer */}
                   <div className="profile-modal__footer">
                     <button
                         type="button"
-                        onClick={() => setEditOpen(false)}
+                        onClick={handleCloseModal}
                         className="profile-modal__cancel-btn"
-                        disabled={saving}
+                        disabled={saving || uploading}
                     >
                       Cerrar
                     </button>
                     <button
                         type="submit"
-                        disabled={saving}
                         className="profile-modal__save-btn"
                         disabled={saving || uploading}
-                        className="px-5 py-2.5 rounded-xl bg-[#82aecd] hover:bg-[#6b9ab8] text-white font-semibold disabled:opacity-60"
                     >
                       {saving || uploading ? 'Guardando...' : 'Guardar'}
                     </button>

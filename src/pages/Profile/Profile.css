@@ -549,3 +549,88 @@
     .profile-activity__title { font-size: 1.25rem; margin-bottom: 28px; }
     .profile-stat-card__value { font-size: 32px; }
 }
+
+/* FILE INPUT PERSONALIZADO */
+.profile-modal__file-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.profile-modal__file-wrapper input[type="file"] {
+    display: none;
+}
+
+.profile-modal__file-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background-color: #f3f4f6;
+    color: #374151;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s;
+    flex-shrink: 0;
+}
+
+.profile-modal__file-btn:hover {
+    background-color: #e5e7eb;
+}
+
+.profile-modal__file-name {
+    font-size: 0.875rem;
+    color: #6b7280;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 160px;
+}
+
+/* ANIMACIONES MODAL */
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(-20px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes modalFadeOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to   { opacity: 0; transform: translateY(-20px) scale(0.97); }
+}
+
+@keyframes overlayFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes overlayFadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+.profile-modal-overlay {
+    animation: overlayFadeIn 0.2s ease forwards;
+}
+
+.profile-modal-overlay--closing {
+    animation: overlayFadeOut 0.22s ease forwards;
+}
+
+.profile-modal {
+    animation: modalFadeIn 0.25s ease forwards;
+}
+
+.profile-modal--closing {
+    animation: modalFadeOut 0.22s ease forwards;
+}
+
+.profile-modal__upload-error {
+    font-size: 0.8rem;
+    color: #dc2626;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 8px 12px;
+}

@@ -227,7 +227,7 @@ export default function ServiceDetail() {
       <div className="min-h-screen bg-white font-sans text-gray-800">
         <AppHeader showSearch={true} current="services" />
 
-        <div className="w-full bg-[#f4f4f2] border-b border-gray-200">
+        <div className="w-full bg-[#F7F8F0]">
           <div className="max-w-[1200px] mx-auto px-8 py-10 flex items-center justify-center gap-6">
             <h2 className="text-[42px] font-bold text-[#355872] tracking-tight">Detalle del Servicio</h2>
           </div>

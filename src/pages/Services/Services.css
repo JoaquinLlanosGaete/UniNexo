@@ -16,7 +16,7 @@
 }
 
 .services-header__inner {
-    max-width: 1400px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 40px 32px;
     display: flex;
@@ -36,19 +36,29 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 20px;
+    padding: 8px 20px;
     border-radius: 9999px;
     border: 2px solid #8ab6d6;
-    color: #6b9ab8;
+    color: #8ab6d6;
     font-size: 0.875rem;
     font-weight: 700;
     background: transparent;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: background-color 0.2s, color 0.2s, transform 0.1s;
 }
 
 .services-header__publish-btn:hover {
+    background-color: #8ab6d6;
+    color: #ffffff;
+}
+
+.services-header__publish-btn:hover .services-header__publish-icon {
     background-color: #ffffff;
+    color: #8ab6d6;
+}
+
+.services-header__publish-btn:active {
+    transform: scale(0.96);
 }
 
 .services-header__publish-icon {
@@ -70,23 +80,24 @@
 
 /* ── Layout principal ── */
 .services-main {
-    max-width: 1400px;
+    max-width: 100%;
     margin: 0 auto;
-    padding: 32px 32px 80px;
+    padding: 32px 100px 80px;
     display: flex;
     align-items: flex-start;
-    gap: 48px;
+    gap: 100px;
 }
 
 /* ── Sidebar de filtros ── */
 .services-filters {
     width: 20%;
-    padding-top: 56px;
+    padding-top: 34px;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 24px;
     position: sticky;
     top: 32px;
+    max-width: 270px;
 }
 
 .services-filters__row {
@@ -280,7 +291,7 @@
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
     gap: 8px;
 }
 
@@ -304,7 +315,7 @@
 
 .services-content__grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 24px;
 }
 

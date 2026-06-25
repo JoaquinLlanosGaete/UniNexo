@@ -8,7 +8,7 @@ import Services from './pages/Services/Services.jsx';
 import Marketplace from './pages/Marketplace/Marketplace.jsx';
 import Profile from './pages/Profile/Profile.jsx';
 import ServiceDetails from './pages/ServiceDetails';
-import ProductDetails from './pages/ProductDetails';
+import ProductDetails from './pages/ProductDetails/ProductDetails.jsx';
 import Saved from './pages/Saved';
 import PublishService from './pages/PublishService';
 import PublishProduct from './pages/PublishProduct';

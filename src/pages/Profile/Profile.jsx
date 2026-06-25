@@ -18,21 +18,31 @@ export default function Profile() {
   const [lastPublication, setLastPublication] = useState(null);
   const [lastReview, setLastReview] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [form, setForm] = useState({
-    nombre: '', carrera: '', pais: '', bio: '', foto_perfil: '', foto_portada: '', fecha_nacimiento: '',
-  });
+  const [form, setForm] = useState({ nombre: '', carrera: '', pais: '', bio: '', foto_perfil: '', foto_portada: '', fecha_nacimiento: '',});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
-  const isOwnProfile = !profileId;
   const [modalClosing, setModalClosing] = useState(false);
   const [fileNames, setFileNames] = useState({ foto_perfil: '', foto_portada: '' });
   const [uploadError, setUploadError] = useState(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const BIO_MAX_LENGTH = 160;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const storedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      return null;
+    }
+  })();
+  const isOwnProfile = !profileId || profileId === String(storedUser?.id);
 
   useEffect(() => {
     let mounted = true;
+    setLoading(true);
 
     const forceLogout = () => {
       localStorage.removeItem('token');
@@ -134,11 +144,38 @@ export default function Profile() {
   };
 
   const handleCloseModal = () => {
+    const hasChanges =
+        form.bio !== (user?.bio || '') ||
+        form.carrera !== (user?.carrera || '') ||
+        form.pais !== (user?.pais || '') ||
+        form.foto_perfil !== (user?.foto_perfil || '') ||
+        form.foto_portada !== (user?.foto_portada || '') ||
+        form.fecha_nacimiento !== (String(user?.fecha_nacimiento || '').substring(0, 10));
+
+    if (hasChanges) {
+      setConfirmOpen(true);
+      return;
+    }
+
     setModalClosing(true);
-    setTimeout(() => {
-      setModalClosing(false);
-      setEditOpen(false);
-    }, 220);
+    setTimeout(() => { setModalClosing(false); setEditOpen(false); }, 220);
+  };
+
+  const handleConfirmDiscard = () => {
+    setForm({
+      nombre: user?.nombre || '',
+      carrera: user?.carrera || '',
+      pais: user?.pais || '',
+      bio: user?.bio || '',
+      foto_perfil: user?.foto_perfil || '',
+      foto_portada: user?.foto_portada || '',
+      fecha_nacimiento: String(user?.fecha_nacimiento || '').substring(0, 10),
+    });
+    setFileNames({ foto_perfil: '', foto_portada: '' });
+    setUploadError(null);
+    setConfirmOpen(false);
+    setModalClosing(true);
+    setTimeout(() => { setModalClosing(false); setEditOpen(false); }, 220);
   };
 
   const handleSave = async () => {
@@ -196,6 +233,8 @@ export default function Profile() {
   const reviewAuthorInitials = lastReview?.evaluador?.nombre?.slice(0, 2).toUpperCase() || 'NA';
   const reviewAuthorImage = lastReview?.evaluador?.foto_perfil;
 
+  console.log('emailVerified:', user?.emailVerified, typeof user?.emailVerified);
+
   return (
       <div className="profile-wrapper">
         <AppHeader showSearch={true} current="profile" />
@@ -211,14 +250,41 @@ export default function Profile() {
         <main className="profile-main">
           {/* COLUMNA IZQUIERDA */}
           <div className="profile-sidebar">
-            <div className="profile-avatar">
+            <div
+                className="profile-avatar"
+                onClick={() => profileImage && setLightboxOpen(true)}
+                style={profileImage ? { cursor: 'pointer' } : undefined}
+            >
               {profileImage
                   ? <img src={profileImage} alt="Foto de perfil" />
                   : user?.nombre?.slice(0, 2).toUpperCase() || 'NA'
               }
             </div>
 
-            <h2 className="profile-name">{user?.nombre || 'Nombre Apellido'}</h2>
+            {(() => {
+              const nombreCompleto = user?.nombre || 'Nombre Apellido';
+              const palabras = nombreCompleto.split(' ');
+              const ultimaPalabra = palabras.pop();
+              const restoNombre = palabras.join(' ');
+
+              return (
+                  <h2 className="profile-name">
+                    <span className="profile-name__text">
+                      {restoNombre ? `${restoNombre} ` : ''}
+                      <span className="profile-name__last-word">
+                        {ultimaPalabra}
+                        {user?.emailVerified && (
+                            <span className="profile-verified-check" title="Email Verificado">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+                              <path d="M5 13l4 4L19 7" stroke="#7AAACE" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </h2>
+              );
+            })()}
 
             <div className="profile-meta-row">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -227,37 +293,33 @@ export default function Profile() {
               <span>{user?.email || 'mail@uninexo.edu'}</span>
             </div>
 
+            <p className="profile-bio-text">{user?.bio || 'Sin bio registrada.'}</p>
+
+            {!user?.emailVerified && (
             <div className="profile-badge-row">
-            <span className={`profile-badge ${user?.emailVerified ? 'profile-badge--verified' : 'profile-badge--unverified'}`}>
-              {user?.emailVerified ? 'Email verificado' : 'Email no verificado'}
-            </span>
+              <span className="profile-badge profile-badge--unverified">
+                Email no verificado
+              </span>
             </div>
+            )}
 
             <p className="profile-tagline">
               {user?.carrera ? `Estudiante de ${user.carrera}` : 'Bienvenido a tu perfil en Uninexo.'}
             </p>
 
-            <div className="profile-actions">
-              {isOwnProfile && (
+            {isOwnProfile && (
+                <div className="profile-actions">
                   <button onClick={() => setEditOpen(true)} className="profile-edit-btn">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
                     Editar perfil
                   </button>
-              )}
-            </div>
+                </div>
+            )}
 
             <div className="profile-info">
-              <div className="profile-card">
-                <p className="profile-card__label">Bio</p>
-                <p className="profile-card__text">{user?.bio || 'Sin bio registrada.'}</p>
-              </div>
-
               <div className="profile-data-card">
-                <div className="profile-data-card__header">
-                  <p className="profile-data-card__label">Datos del perfil</p>
-                </div>
                 <div className="profile-data-card__body">
                   <div className="profile-data-row">
                     <div className="profile-data-row__icon">
@@ -318,33 +380,69 @@ export default function Profile() {
           <div className="profile-activity">
             <h3 className="profile-activity__title">Actividad reciente</h3>
             <div className="profile-activity__list">
-              <div className="profile-activity-card">
-                <p className="profile-activity-card__label">Última publicación</p>
+              <div className="profile-activity-block">
+                <div className="profile-activity-block__header-row">
+                  <p className="profile-activity-card__label">Última publicación</p>
+                  <span className="profile-activity-card__connector"></span>
+                  {lastPublicationItem && lastPublication?.fecha_publicacion && (
+                      <p className="profile-activity-card__date">
+                        {formatDate(lastPublication.fecha_publicacion)}
+                      </p>
+                  )}
+                </div>
                 {lastPublicationItem ? (
                     <Link to={lastPublicationPath} className="profile-activity-card__link">
-                      <p className="profile-activity-card__title">{lastPublicationItem.titulo}</p>
-                      <p className="profile-activity-card__subtitle">
-                        {lastPublication?.fecha_publicacion ? `Publicada el ${formatDate(lastPublication.fecha_publicacion)}` : 'Publicación reciente'}
-                      </p>
+                      <div className="profile-activity-card__row">
+                        <div className="profile-activity-card__image">
+                          <img
+                              src={lastPublicationItem?.imagen || lastPublication?.imagenes?.[0]?.url_imagen || 'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?q=80&w=1000&auto=format&fit=crop'}
+                              alt={lastPublicationItem.titulo}
+                          />
+                        </div>
+                        <div className="profile-activity-card__info">
+                          <p className="profile-activity-card__title">{lastPublicationItem.titulo}</p>
+                          <p className="profile-activity-card__location">
+                            <span className="profile-activity-card__location-prefix">En: </span>
+                            {lastPublication?.tipo === 'freelance' ? (
+                                <>
+                                  <span className="profile-activity-card__location-highlight">Servicios</span>
+                                  <span className="profile-activity-card__location-prefix"> de Freelance</span>
+                                </>
+                            ) : (
+                                <span className="profile-activity-card__location-highlight">Marketplace</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
                     </Link>
                 ) : (
                     <p className="profile-activity-card__empty">Aún no hay publicaciones registradas.</p>
                 )}
               </div>
 
-              <div className="profile-activity-card">
-                <p className="profile-activity-card__label">Última reseña recibida</p>
+              <div className="profile-activity-block">
+                <div className="profile-activity-block__header-row profile-activity-block__header-row--review">
+                  <p className="profile-activity-card__label">Última reseña recibida</p>
+                  <span className="profile-activity-card__connector"></span>
+                  {lastReview?.fecha_evaluacion && (
+                      <p className="profile-activity-card__date">
+                        {formatDate(lastReview.fecha_evaluacion)}
+                      </p>
+                  )}
+                </div>
                 {lastReview ? (
                     <div className="profile-review">
                       <div className="profile-review__author">
-                        <div className="profile-review__avatar">
+                        <Link to={`/users/${lastReview.evaluador?.id}`} className="profile-review__avatar">
                           {reviewAuthorImage
                               ? <img src={reviewAuthorImage} alt={lastReview?.evaluador?.nombre || 'Reseña'} />
                               : <span>{reviewAuthorInitials}</span>
                           }
-                        </div>
+                        </Link>
                         <div className="profile-review__info">
-                          <p className="profile-review__name">{lastReview.evaluador?.nombre || 'Estudiante'}</p>
+                          <Link to={`/users/${lastReview.evaluador?.id}`} className="profile-review__name-link">
+                            <p className="profile-review__name">{lastReview.evaluador?.nombre || 'Estudiante'}</p>
+                          </Link>
                           <p className="profile-review__career">{lastReview.evaluador?.carrera || 'Sin carrera'}</p>
                           <div className="profile-review__stars">
                             {'★'.repeat(lastReview.estrellas)}{'☆'.repeat(5 - lastReview.estrellas)}
@@ -396,8 +494,8 @@ export default function Profile() {
             </div>
 
             <div className="profile-stat-card">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M18 10c0 3.866-3.582 7-8 7a8.96 8.96 0 01-3.583-.72L2 17l1.5-3.2A6.968 6.968 0 013 10c0-3.866 3.582-7 8-7s8 3.134 8 7z" />
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12 3 7.582 7.03 4 12 4s9 3.582 9 8z" />
               </svg>
               <p className="profile-stat-card__value">{reviewsCount}</p>
               <p className="profile-stat-card__label">Reseñas recibidas</p>
@@ -407,8 +505,14 @@ export default function Profile() {
 
         {/* MODAL EDITAR PERFIL */}
         {editOpen && isOwnProfile && (
-            <div className={`profile-modal-overlay ${modalClosing ? 'profile-modal-overlay--closing' : ''}`}>
-              <div className={`profile-modal ${modalClosing ? 'profile-modal--closing' : ''}`}>
+            <div
+                className={`profile-modal-overlay ${modalClosing ? 'profile-modal-overlay--closing' : ''}`}
+                onClick={handleCloseModal}
+            >
+              <div
+                  className={`profile-modal ${modalClosing ? 'profile-modal--closing' : ''}`}
+                  onClick={(e) => e.stopPropagation()}
+              >
                 <div className="profile-modal__header">
                   <h3 className="profile-modal__title">Editar perfil</h3>
                   <button
@@ -432,11 +536,19 @@ export default function Profile() {
                     <span className="profile-modal__field-label">Bio</span>
                     <textarea
                         value={form.bio}
-                        onChange={(e) => setForm(c => ({ ...c, bio: e.target.value }))}
+                        onChange={(e) => {
+                          if (e.target.value.length <= BIO_MAX_LENGTH) {
+                            setForm(c => ({ ...c, bio: e.target.value }));
+                          }
+                        }}
                         rows={4}
+                        maxLength={BIO_MAX_LENGTH}
                         className="profile-modal__textarea"
                         placeholder="Escribe una breve presentación"
                     />
+                    <p className={`profile-modal__char-count ${form.bio.length >= BIO_MAX_LENGTH ? 'profile-modal__char-count--max' : ''}`}>
+                      {form.bio.length}/{BIO_MAX_LENGTH}
+                    </p>
                   </label>
 
                   {/* Foto perfil */}
@@ -447,8 +559,8 @@ export default function Profile() {
                         Elegir archivo
                       </label>
                       <span className="profile-modal__file-name">
-              {fileNames.foto_perfil || 'No se ha seleccionado ningún archivo'}
-            </span>
+                        {fileNames.foto_perfil || 'No se ha seleccionado ningún archivo'}
+                      </span>
                       <input
                           id="upload-perfil"
                           type="file"
@@ -556,6 +668,38 @@ export default function Profile() {
               </div>
             </div>
         )}
+
+        {confirmOpen && (
+            <div className="profile-confirm-overlay" onClick={() => setConfirmOpen(false)}>
+              <div className="profile-confirm" onClick={(e) => e.stopPropagation()}>
+                <h3 className="profile-confirm__title">¿Salir sin guardar?</h3>
+                <p className="profile-confirm__text">Perderás los cambios que hiciste en tu perfil.</p>
+                <div className="profile-confirm__actions">
+                  <button className="profile-confirm__cancel" onClick={() => setConfirmOpen(false)}>
+                    Seguir editando
+                  </button>
+                  <button className="profile-confirm__discard" onClick={handleConfirmDiscard}>
+                    Salir sin guardar
+                  </button>
+                </div>
+              </div>
+            </div>
+        )}
+
+        {lightboxOpen && profileImage && (
+            <div
+                className="profile-lightbox"
+                onClick={() => setLightboxOpen(false)}
+            >
+              <img
+                  src={profileImage}
+                  alt="Foto de perfil"
+                  className="profile-lightbox__img"
+                  onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+        )}
+
       </div>
   );
 }

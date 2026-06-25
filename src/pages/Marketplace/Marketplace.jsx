@@ -258,18 +258,13 @@ export default function Marketplace() {
                           </div>
 
                           <div className="product-card__body">
-                            <span className="product-card__condition">{prod.estado_articulo || 'Poco uso'}</span>
+                            <p className="product-card__price">{formatMoney(prod.precio)}</p>
                             <h3 className="product-card__title">{prod.titulo}</h3>
+                            <span className="product-card__condition">{prod.estado_articulo || 'Poco uso'}</span>
                             <p className="product-card__description">{prod.descripcion}</p>
                             <div className="product-card__footer">
-                              <div>
-                                <p className="product-card__price">{formatMoney(prod.precio)}</p>
-                                <p className="product-card__category">{prod.categoria || 'Marketplace'}</p>
-                              </div>
-                              <div className="product-card__seller">
-                                <p className="product-card__seller-name">{author.nombre || 'Vendedor'}</p>
-                                <p className="product-card__seller-rating">Rating {author.rating_avg ?? 'N/A'}</p>
-                              </div>
+                              <p className="product-card__category">{prod.categoria || 'Marketplace'}</p>
+                              <p className="product-card__seller-name">{author.nombre || 'Vendedor'}</p>
                             </div>
                           </div>
                         </Link>

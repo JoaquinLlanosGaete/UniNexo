@@ -175,44 +175,7 @@ export default function Services() {
         <main className="services-main">
           <div className="services-filters">
 
-            {/* BOTÓN FREELANCERS DE MI CARRERA CON ANIMACIÓN EN LÍNEA */}
-            <div
-                onClick={handleMyCareerToggle}
-                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', marginBottom: '8px' }}
-                title={myCareer ? `Filtrar por ${myCareer}` : "No tienes carrera registrada"}
-            >
-              <span className="services-filters__label" style={{ userSelect: 'none' }}>Freelancers de mi carrera</span>
-
-              <div
-                  style={{
-                    width: '44px',
-                    height: '24px',
-                    borderRadius: '9999px',
-                    backgroundColor: isMyCareerSelected ? '#355872' : '#e5e7eb',
-                    position: 'relative',
-                    transition: 'background-color 0.3s ease',
-                    boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.1)',
-                    flexShrink: 0
-                  }}
-              >
-                <div
-                    style={{
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      backgroundColor: '#ffffff',
-                      position: 'absolute',
-                      top: '4px',
-                      left: isMyCareerSelected ? '24px' : '4px',
-                      transition: 'left 0.3s ease',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
-                    }}
-                />
-              </div>
-            </div>
-
-            <hr className="services-filters__divider" />
-
+            {/* TIPO */}
             <div>
               <h4 className="services-filters__section-title">Tipo</h4>
               <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -230,7 +193,6 @@ export default function Services() {
                     <p className="text-xs text-gray-500">No hay tipos disponibles.</p>
                 )}
               </div>
-
               {tiposDisponibles.length > 5 && (
                   <button
                       className="services-filters__see-more"
@@ -247,37 +209,7 @@ export default function Services() {
 
             <hr className="services-filters__divider" />
 
-            <div>
-              <h4 className="services-filters__section-title">Materia</h4>
-              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {(showAllMaterias ? MATERIAS_OPTIONS : MATERIAS_OPTIONS.slice(0, 5)).map(mat => (
-                    <label key={mat} className="services-filters__checkbox-label">
-                      <input
-                          checked={filters.materia.includes(mat)}
-                          onChange={() => handleArrayFilterChange('materia', mat)}
-                          type="checkbox"
-                      />
-                      {mat}
-                    </label>
-                ))}
-              </div>
-
-              {MATERIAS_OPTIONS.length > 5 && (
-                  <button
-                      className="services-filters__see-more"
-                      onClick={() => setShowAllMaterias(!showAllMaterias)}
-                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
-                  >
-                    {showAllMaterias ? 'Ver menos' : 'Ver más'}
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllMaterias ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </button>
-              )}
-            </div>
-
-            <hr className="services-filters__divider" />
-
+            {/* PRECIOS */}
             <div>
               <h4 className="services-filters__section-title">Precios</h4>
               <div className="services-filters__range-wrapper">
@@ -315,37 +247,7 @@ export default function Services() {
 
             <hr className="services-filters__divider" />
 
-            <div>
-              <h4 className="services-filters__section-title">Carreras</h4>
-              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {(showAllCarreras ? CAREER_OPTIONS : CAREER_OPTIONS.slice(0, 5)).map(car => (
-                    <label key={car} className="services-filters__checkbox-label">
-                      <input
-                          checked={filters.carrera.includes(car)}
-                          onChange={() => handleArrayFilterChange('carrera', car)}
-                          type="checkbox"
-                      />
-                      {car}
-                    </label>
-                ))}
-              </div>
-
-              {CAREER_OPTIONS.length > 5 && (
-                  <button
-                      className="services-filters__see-more"
-                      onClick={() => setShowAllCarreras(!showAllCarreras)}
-                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
-                  >
-                    {showAllCarreras ? 'Ver menos' : 'Ver más'}
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllCarreras ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </button>
-              )}
-            </div>
-
-            <hr className="services-filters__divider" />
-
+            {/* RATING MÍNIMO */}
             <div>
               <h4 className="services-filters__section-title">Rating mínimo</h4>
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -354,7 +256,6 @@ export default function Services() {
                   const displayRating = hoverRating || currentRatingMin;
                   const filled = displayRating >= value;
                   const half = displayRating >= value - 0.5 && displayRating < value;
-
                   return (
                       <button
                           key={value}
@@ -386,9 +287,96 @@ export default function Services() {
               </p>
             </div>
 
+            <hr className="services-filters__divider" />
+
+            {/* FREELANCERS DE MI CARRERA */}
+            <div
+                onClick={handleMyCareerToggle}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0' }}
+                title={myCareer ? `Filtrar por ${myCareer}` : "No tienes carrera registrada"}
+            >
+              <span className="services-filters__label" style={{ userSelect: 'none' }}>Freelancers de mi carrera</span>
+              <div style={{
+                width: '44px', height: '24px', borderRadius: '9999px',
+                backgroundColor: isMyCareerSelected ? '#355872' : '#e5e7eb',
+                position: 'relative', transition: 'background-color 0.3s ease',
+                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.1)', flexShrink: 0
+              }}>
+                <div style={{
+                  width: '16px', height: '16px', borderRadius: '50%',
+                  backgroundColor: '#ffffff', position: 'absolute',
+                  top: '4px', left: isMyCareerSelected ? '24px' : '4px',
+                  transition: 'left 0.3s ease', boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
+                }} />
+              </div>
+            </div>
+
+            <hr className="services-filters__divider" />
+
+            {/* CARRERAS */}
+            <div>
+              <h4 className="services-filters__section-title">Carreras</h4>
+              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {(showAllCarreras ? CAREER_OPTIONS : CAREER_OPTIONS.slice(0, 5)).map(car => (
+                    <label key={car} className="services-filters__checkbox-label">
+                      <input
+                          checked={filters.carrera.includes(car)}
+                          onChange={() => handleArrayFilterChange('carrera', car)}
+                          type="checkbox"
+                      />
+                      {car}
+                    </label>
+                ))}
+              </div>
+              {CAREER_OPTIONS.length > 5 && (
+                  <button
+                      className="services-filters__see-more"
+                      onClick={() => setShowAllCarreras(!showAllCarreras)}
+                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {showAllCarreras ? 'Ver menos' : 'Ver más'}
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllCarreras ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+              )}
+            </div>
+
+            <hr className="services-filters__divider" />
+
+            {/* MATERIA */}
+            <div>
+              <h4 className="services-filters__section-title">Materia</h4>
+              <div className="services-filters__checkboxes" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {(showAllMaterias ? MATERIAS_OPTIONS : MATERIAS_OPTIONS.slice(0, 5)).map(mat => (
+                    <label key={mat} className="services-filters__checkbox-label">
+                      <input
+                          checked={filters.materia.includes(mat)}
+                          onChange={() => handleArrayFilterChange('materia', mat)}
+                          type="checkbox"
+                      />
+                      {mat}
+                    </label>
+                ))}
+              </div>
+              {MATERIAS_OPTIONS.length > 5 && (
+                  <button
+                      className="services-filters__see-more"
+                      onClick={() => setShowAllMaterias(!showAllMaterias)}
+                      style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    {showAllMaterias ? 'Ver menos' : 'Ver más'}
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ transform: showAllMaterias ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+              )}
+            </div>
+
             <button className="services-filters__reset" onClick={handleResetFilters}>
               Limpiar filtros
             </button>
+
           </div>
 
           <div className="services-content">

@@ -109,7 +109,17 @@ function Home() {
                         onClick={() => navigate(`/users/${t.id}`)}
                         style={{ cursor: 'pointer' }}
                     >
-                      <div className="tutor-card__avatar">{iniciales}</div>
+                      <div className="tutor-card__avatar">
+                        {t.foto_perfil ? (
+                            <img
+                                src={t.foto_perfil}
+                                alt={t.nombre}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                            />
+                        ) : (
+                            iniciales
+                        )}
+                      </div>
                       <p className="tutor-card__name">{t.nombre}</p>
                       <div className="tutor-card__stars">
                         {'★'.repeat(estrellasActivas)}
